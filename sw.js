@@ -1,6 +1,6 @@
 /* Сервис-воркер кабинета: кабинет открывается как приложение и работает даже без интернета.
    Стратегия «сначала сеть»: если интернет есть, всегда берём свежую версию, иначе — сохранённую. */
-const CACHE='kabinet-v1';
+const CACHE='kabinet-v2';
 const FILES=['./','./index.html','./master.html','./app.js','./style.css','./manifest.webmanifest',
   './icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png','./icons/favicon-32.png'];
 

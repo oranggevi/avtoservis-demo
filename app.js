@@ -45,7 +45,7 @@ function upcoming(work){const out=[];const d=tomorrow();for(let i=0;i<work.ahead
 function defaults(){
   const work={days:[1,2,3,4,5,6],from:9,to:19,ahead:14};
   const ds=upcoming(work);const a=dk(ds[0]),b=dk(ds[1]||ds[0]);
-  return {v:3,info:{name:'Привод',addr:'ул. Заводская, 12, бокс 4',phone:'8 900 000-00-00'},
+  return {v:3,info:{name:'Привод',city:'Москва',addr:'ул. Заводская, 12, бокс 4',phone:'8 900 000-00-00'},
     svc:DEF_SVC.map(s=>({...s,p:[...s.p]})),diag:800,work,dayoff:[],blocked:{},samples:true,auth:false,hideInstall:false,fromUrl:'',
     reqs:[
      {id:'s1',kind:'list',dk:a,h:10,len:1,car:'Hyundai Solaris, 2016',what:'Замена масла; Замена фильтров',price:'5 200–9 000 ₽',name:'Андрей',phone:'+7 900 111-22-33',status:'new',sample:1,ts:Date.now()-3600e3},
@@ -55,9 +55,9 @@ function defaults(){
 function load(){try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);if(o&&o.v===3&&o.info&&Array.isArray(o.reqs)&&Array.isArray(o.svc)&&o.work)return o}}catch(e){}return defaults()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
 let D=load();
-// Персональное демо: ?name=Название&addr=Адрес&phone=Телефон подставляется в сайт
-(function fromUrl(){try{const q=new URLSearchParams(location.search);if(![...q.keys()].some(k=>['name','addr','phone'].includes(k)))return;
-  if(D.fromUrl===location.search)return;['name','addr','phone'].forEach(k=>{const v=(q.get(k)||'').trim();if(v)D.info[k]=v.slice(0,80)});D.fromUrl=location.search;save()}catch(e){}})();
+// Персональное демо: ?name=Название&city=Город&addr=Адрес&phone=Телефон подставляется в сайт
+(function fromUrl(){const K4=['name','city','addr','phone'];try{const q=new URLSearchParams(location.search);if(![...q.keys()].some(k=>K4.includes(k)))return;
+  if(D.fromUrl===location.search)return;K4.forEach(k=>{const v=(q.get(k)||'').trim();if(v)D.info[k]=v.slice(0,80)});D.fromUrl=location.search;save()}catch(e){}})();
 
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2800)}
 const letter=()=>(D.info.name||'А').trim().charAt(0).toUpperCase()||'А';
@@ -67,8 +67,12 @@ function hoursTxt(){const w=D.work;const on=WORDER.map(i=>w.days.includes(i));co
   const ds=runs.map(([a,b])=>a===b?WD[WORDER[a]]:b===a+1?WD[WORDER[a]]+', '+WD[WORDER[b]]:WD[WORDER[a]]+'–'+WD[WORDER[b]]).join(', ');
   return ds+' '+w.from+':00–'+w.to+':00'}
 const phDigits=p=>{let d=String(p||'').replace(/\D/g,'');if(d.length===11&&d[0]==='8')d='7'+d.slice(1);if(d.length===10)d='7'+d;return d};
+const fullAddr=()=>{const c=(D.info.city||'').trim(),a=(D.info.addr||'').trim();return c&&a&&!a.toLowerCase().includes(c.toLowerCase())?c+', '+a:(a||c)};
+const okMap=u=>/^https:\/\/(([a-z0-9-]+\.)?2gis\.(ru|com)|go\.2gis\.com)\//i.test(String(u||'').trim());
+const mapUrl=()=>okMap(D.info.map)?D.info.map.trim():'https://2gis.ru/search/'+encodeURIComponent(fullAddr());
 function paintInfo(){
-  document.querySelectorAll('[data-info]').forEach(e=>e.textContent=e.dataset.info==='hours'?hoursTxt():(D.info[e.dataset.info]||''));
+  document.querySelectorAll('[data-info]').forEach(e=>{const k=e.dataset.info;e.textContent=k==='hours'?hoursTxt():k==='fulladdr'?fullAddr():(D.info[k]||'')});
+  document.querySelectorAll('[data-map]').forEach(e=>{if(fullAddr()){e.href=mapUrl();e.title='Открыть в 2ГИС'}else e.removeAttribute('href')});
   document.querySelectorAll('[data-letter]').forEach(e=>e.textContent=letter());
   document.querySelectorAll('[data-tel]').forEach(e=>{const d=phDigits(D.info.phone);if(d.length>=10)e.href='tel:+'+d;else e.removeAttribute('href')})}
 
@@ -138,7 +142,8 @@ function done(){const q=last;
   return `<div class="ok"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
   <h2 style="text-align:center">Заявка отправлена</h2>
   <p class="note" style="text-align:center">${q.kind==='diag'?'Мастер посмотрит описание, при необходимости перезвонит и подтвердит время.':'Мастер подтвердит запись сообщением, обычно в течение часа.'}</p>
-  <div class="box rows"><div><span>Когда</span><b>${whenTxt(q.dk,q.h)}</b></div><div><span>Машина</span><b>${esc(q.car)}</b></div><div><span>Что</span><b>${esc(q.short)}</b></div><div><span>Примерно</span><b class="nw">${esc(q.price)}</b></div><div><span>Адрес</span><b>${esc(D.info.addr)}</b></div></div>
+  <div class="box rows"><div><span>Когда</span><b>${whenTxt(q.dk,q.h)}</b></div><div><span>Машина</span><b>${esc(q.car)}</b></div><div><span>Что</span><b>${esc(q.short)}</b></div><div><span>Примерно</span><b class="nw">${esc(q.price)}</b></div><div><span>Адрес</span><b>${esc(fullAddr())}</b></div></div>
+  <div class="cact"><a href="${esc(mapUrl())}" target="_blank" rel="noopener">Как проехать</a>${phDigits(D.info.phone).length>=10?`<a href="tel:+${phDigits(D.info.phone)}">Позвонить</a>`:''}</div>
   <div class="push">${DEMO?'<a class="peek" href="master.html">Посмотреть заявку глазами мастера →</a>':''}<button class="ghost" data-again="1" style="width:100%">Новая запись</button></div>`}
 function renderClient(){paintInfo();document.title=(D.info.name||'Автосервис')+': запись онлайн';
   $('#w').innerHTML=({home,diag,time,done})[st.scr]();
@@ -220,7 +225,7 @@ function navHtml(mobile){const n=newCount();return TABS.map(([k,t])=>`<button cl
 
 function waText(r){const hi='Здравствуйте'+(r.name?', '+r.name:'')+'! Это '+D.info.name+'. ';
   return r.status==='mv'?hi+'На '+whenTxt(r.dk,r.h)+' записать не получается. Когда вам ещё удобно приехать?'
-  :hi+'Подтверждаю запись: '+whenTxt(r.dk,r.h)+'. Адрес: '+D.info.addr+'. Ждём вас!'}
+  :hi+'Подтверждаю запись: '+whenTxt(r.dk,r.h)+'. Адрес: '+fullAddr()+'. Ждём вас!'}
 function contactBtns(r){const d=phDigits(r.phone);if(d.length<10)return '';
   return `<a href="tel:+${d}">Позвонить</a>`}
 function waBtn(r){const d=phDigits(r.phone);if(d.length<10)return '';
@@ -298,7 +303,10 @@ function pPr(){return `<div class="ptitle"><h2>Цены</h2><span>Меняютс
 function pMe(){const u=clientUrl();return `<div class="ptitle"><h2>Профиль</h2></div>
   <div class="form">
    <label class="fl">Название сервиса<input class="inp" data-i="name" value="${esc(D.info.name)}" maxlength="80"></label>
-   <label class="fl">Адрес<input class="inp" data-i="addr" value="${esc(D.info.addr)}" maxlength="120"></label>
+   <label class="fl">Город<input class="inp" data-i="city" value="${esc(D.info.city)}" maxlength="40"></label>
+   <label class="fl">Адрес (улица, дом, бокс)<input class="inp" data-i="addr" value="${esc(D.info.addr)}" maxlength="120"></label>
+   <label class="fl">Ссылка на ваш сервис в 2ГИС (необязательно)<input class="inp" data-i="map" value="${esc(D.info.map)}" placeholder="https://2gis.ru/… — из кнопки «Поделиться» в 2ГИС" maxlength="300"></label>
+   <p class="note" style="font-size:14px">По адресу на сайте клиент одним нажатием откроет 2ГИС${okMap(D.info.map)?', сразу на карточке вашего сервиса':''}. <a href="${esc(mapUrl())}" target="_blank" rel="noopener" style="color:#a9bcff">Проверить →</a>${D.info.map&&!okMap(D.info.map)?'<br><span style="color:#ff8a7a">Это не ссылка 2ГИС, поэтому используется поиск по адресу.</span>':''}</p>
    <label class="fl">Телефон для клиентов<input class="inp" data-i="phone" type="tel" value="${esc(D.info.phone)}" maxlength="30"></label>
    <p class="note" style="font-size:14px">Часы работы и выходные настраиваются во вкладке «Расписание».</p>
    ${installBox()}
