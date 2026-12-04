@@ -1,34 +1,40 @@
-/* Сайт записи в автосервис + кабинет мастера.
-   Демо-версия: все данные хранятся в браузере (localStorage), поэтому сайт и кабинет
-   «видят» друг друга, если открыты на одном устройстве. */
+/* Сайт записи в автосервис + кабинет мастера. Один код на две версии:
+   — демо (GitHub Pages): данные хранятся в браузере (localStorage);
+   — рабочая (хостинг с PHP): данные на сервере, страница получает их через api.php.
+   Какая версия — решает блок <script id="boot">, который вставляет сервер или сборка. */
 (()=>{
 'use strict';
-const DEMO=true; // в рабочей версии для клиента будет false
 const $=s=>document.querySelector(s);
+const $$=s=>document.querySelectorAll(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MODE=document.body.dataset.mode==='owner'?'owner':'client';
+const BOOT=(()=>{try{const e=document.getElementById('boot');return e?JSON.parse(e.textContent):{}}catch(e){return {}}})();
+const SERVER=!!BOOT.server, DEMO=!SERVER;
+const CAB=SERVER?'master.php':'master.html';
 
-// ---------- справочники ----------
-// id, название, работа ₽, запчасти [мин,макс] ₽, часы, быстрая кнопка
-const DEF_SVC=[
-['oil','Замена масла',900,[3200,5500],.5,1],['pads','Тормозные колодки',1400,[2200,5000],.75,1],['susp','Диагностика ходовой',800,[0,0],.5,1],['align','Развал-схождение',2000,[0,0],.75,1],['filt','Замена фильтров',700,[1300,2900],.5,1],
-['rpad','Задние колодки',1600,[2000,4500],1],['disc','Передние диски и колодки',3200,[6500,14000],1.5],['fluid','Тормозная жидкость',1200,[600,1200],.5],['plug','Свечи зажигания',1200,[1600,4000],.75],
-['stab','Стойки стабилизатора',1400,[1600,4000],.75],['ball','Шаровая опора',1800,[1500,4500],1],['silent','Сайлентблоки рычага',2500,[1800,5000],1.5],['tie','Рулевой наконечник',1200,[1000,3000],.75],
-['shock','Передние амортизаторы',4000,[7000,18000],2],['comp','Компьютерная диагностика',1200,[0,0],.5],['bat','Замена аккумулятора',500,[6000,14000],.25]
-].map(([id,n,l,p,h,pop])=>({id,n,l,p,h,pop:!!pop,on:true}));
-// коэффициенты марки: [работа, запчасти]
-const BR={Lada:[.85,.7],Chery:[1,1],Chevrolet:[.95,.95],Ford:[1,1.05],Geely:[1,1.05],Haval:[1.05,1.1],Hyundai:[1,1],Kia:[1,1],Nissan:[1,1.05],Renault:[1,1],Skoda:[1,1.1],Toyota:[1.05,1.15],Volkswagen:[1,1.1],Honda:[1.1,1.2],Mazda:[1.1,1.2],Mitsubishi:[1.1,1.15],Subaru:[1.2,1.3],Volvo:[1.3,1.5],Audi:[1.4,1.7],BMW:[1.5,1.8],'Mercedes-Benz':[1.5,1.8],Lexus:[1.4,1.6]};
-const SY=['Стук или скрип','Вибрация на руле','Тянет в сторону','Горит лампа','Плохо тормозит','Не заводится','Посторонний шум','Течёт жидкость'];
+// ---------- справочники (из catalog.json) ----------
+const CAT=BOOT.catalog||(BOOT.state&&BOOT.state.catalog)||{};
+const BR=CAT.brandK||(CAT.brands&&!Array.isArray(CAT.brands)?CAT.brands:{Kia:[1,1]});
+const SY=CAT.symptoms||[];
+const DEF_SVC=()=>(CAT.services||[]).map(([id,n,l,p,h,pop])=>({id,n,l,p:[...p],h,pop:!!pop,on:true}));
+const THEMES=[{id:'night',name:'Ночной гараж',pv:['#07090f','#eef1f8','#3d6bff']},{id:'light',name:'Светлый сервис',pv:['#f6f4f0','#1e1c19','#e5482f']},{id:'workshop',name:'Мастерская',pv:['#151618','#f2efe7','#f5b700']}];
+const ACCENTS=['#3d6bff','#e5482f','#f5b700','#14864a','#7c4dff','#0096c7','#ff6b00','#d6336c'];
 const WD=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
 const WORDER=[1,2,3,4,5,6,0];
 const DURS=[.25,.5,.75,1,1.5,2,2.5,3,4,5,6,8];
 const PHCARS=['Lada Vesta · ТО','Kia Ceed · колодки','Toyota Camry · ходовая','Renault Logan · диагностика','Skoda Octavia · масло','Hyundai Creta · развал'];
 const Y=new Date().getFullYear();
+const SVG=(p,w=20)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const CHI={sms:SVG('<rect x="3" y="5" width="18" height="13" rx="2"/><path d="M7 10h10M7 14h6"/>',18),tg:SVG('<path d="M21 4 3 11l6 2 2 6 3-4 5 4z"/><path d="m9 13 8-6"/>',18),
+  max:SVG('<circle cx="12" cy="12" r="9"/><path d="M8 15V9l4 4 4-4v6"/>',18),wa:SVG('<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/>',18),call:SVG('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',18)};
+const CHN={sms:'SMS',tg:'Telegram',max:'MAX',wa:'WhatsApp',call:'Звонок'};
+const CHORDER=['sms','tg','max','wa','call'];
 
 // ---------- даты и форматирование ----------
 const dk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const parseDk=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
-const tomorrow=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+1);return d};
+const parseDk=k=>{const [y,m,d]=String(k).split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>{if(SERVER&&D&&D.today)return parseDk(D.today);const d=new Date();d.setHours(0,0,0,0);return d};
+const tomorrow=()=>{const d=today();d.setDate(d.getDate()+1);return d};
 const wd=d=>WD[d.getDay()].toLowerCase();
 const dm=d=>d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'}).replace('.','');
 const whenTxt=(k,h)=>{const d=parseDk(k);return (k===dk(tomorrow())?'завтра':wd(d)+', '+dm(d))+' в '+h+':00'};
@@ -40,54 +46,73 @@ const dur=h=>{const m=Math.round(h*60/5)*5;const a=Math.floor(m/60),b=m%60;retur
 const num=(v,def=0)=>{const n=Math.round(+String(v).replace(/\s/g,'').replace(',','.'));return Number.isFinite(n)&&n>=0?n:def};
 
 // ---------- хранилище ----------
-const KEY='avtoservis-demo-v3';
+const KEY='avtoservis-demo-v4';
 function upcoming(work){const out=[];const d=tomorrow();for(let i=0;i<work.ahead;i++){if(work.days.includes(d.getDay()))out.push(new Date(d));d.setDate(d.getDate()+1)}return out}
 function defaults(){
   const work={days:[1,2,3,4,5,6],from:9,to:19,ahead:14};
   const ds=upcoming(work);const a=dk(ds[0]),b=dk(ds[1]||ds[0]);
-  return {v:3,info:{name:'Привод',city:'Москва',addr:'ул. Заводская, 12, бокс 4',phone:'8 900 000-00-00'},
-    svc:DEF_SVC.map(s=>({...s,p:[...s.p]})),diag:800,work,dayoff:[],blocked:{},samples:true,auth:false,hideInstall:false,fromUrl:'',
+  return {v:4,info:{name:'Привод',city:'Москва',addr:'ул. Заводская, 12, бокс 4',phone:'8 900 000-00-00',map:'',about:''},
+    svc:DEF_SVC(),diag:800,work,dayoff:[],blocked:{},samples:true,auth:false,hideInstall:false,fromUrl:'',
+    theme:{id:'night',accent:''},logo:null,photos:[],tz:'Europe/Moscow',
+    ntf:{tg:true,max:false,sms:true,smsOwner:false,email:'',wa:true,remind:true},
     reqs:[
-     {id:'s1',kind:'list',dk:a,h:10,len:1,car:'Hyundai Solaris, 2016',what:'Замена масла; Замена фильтров',price:'5 200–9 000 ₽',name:'Андрей',phone:'+7 900 111-22-33',status:'new',sample:1,ts:Date.now()-3600e3},
-     {id:'s2',kind:'diag',dk:b,h:15,len:1,car:'Volkswagen Polo, 2012',what:'Стук или скрип, посторонний шум',desc:'Стучит спереди справа на неровностях, примерно месяц',price:'900–1 600 ₽',name:'Ольга',phone:'+7 900 444-55-66',status:'new',sample:1,ts:Date.now()-7200e3},
-     {id:'s3',kind:'list',dk:a,h:14,len:1,car:'Lada Granta, 2019',what:'Тормозные колодки',price:'2 700–4 700 ₽',name:'Сергей',phone:'+7 900 777-88-99',status:'ok',sample:1,ts:Date.now()-86400e3}
+     {id:'s1',token:'s1',kind:'list',dk:a,h:10,len:1,car:'Hyundai Solaris, 2016',what:'Замена масла; Замена фильтров',price:'5 200–9 000 ₽',name:'Андрей',phone:'+7 900 111-22-33',status:'new',channel:'sms',notified:'',sample:1,ts:Date.now()-3600e3},
+     {id:'s2',token:'s2',kind:'diag',dk:b,h:15,len:1,car:'Volkswagen Polo, 2012',what:'Стук или скрип, посторонний шум',desc:'Стучит спереди справа на неровностях, примерно месяц',price:'900–1 600 ₽',name:'Ольга',phone:'+7 900 444-55-66',status:'new',channel:'tg',linked:true,notified:'',sample:1,ts:Date.now()-7200e3},
+     {id:'s3',token:'s3',kind:'list',dk:a,h:14,len:1,car:'Lada Granta, 2019',what:'Тормозные колодки',price:'2 700–4 700 ₽',name:'Сергей',phone:'+7 900 777-88-99',status:'ok',channel:'wa',notified:'manual',sample:1,ts:Date.now()-86400e3}
     ]}}
-function load(){try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);if(o&&o.v===3&&o.info&&Array.isArray(o.reqs)&&Array.isArray(o.svc)&&o.work)return o}}catch(e){}return defaults()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
-let D=load();
-// Персональное демо: ?name=Название&city=Город&addr=Адрес&phone=Телефон подставляется в сайт
-(function fromUrl(){const K4=['name','city','addr','phone'];try{const q=new URLSearchParams(location.search);if(![...q.keys()].some(k=>K4.includes(k)))return;
-  if(D.fromUrl===location.search)return;K4.forEach(k=>{const v=(q.get(k)||'').trim();if(v)D.info[k]=v.slice(0,80)});D.fromUrl=location.search;save()}catch(e){}})();
+function load(){try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);if(o&&o.v===4&&o.info&&Array.isArray(o.reqs)&&Array.isArray(o.svc)&&o.work)return o}}catch(e){}return defaults()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('В браузере закончилось место для демо-данных. Удалите часть фото.')}}
+let D=SERVER?(BOOT.state||{}):load();
+// Персональное демо: ?name=Название&city=Город&addr=Адрес&phone=Телефон&theme=light подставляется в сайт
+if(DEMO)(function fromUrl(){const K4=['name','city','addr','phone'];try{const q=new URLSearchParams(location.search);if(![...q.keys()].some(k=>K4.includes(k)||k==='theme'))return;
+  if(D.fromUrl===location.search)return;K4.forEach(k=>{const v=(q.get(k)||'').trim();if(v)D.info[k]=v.slice(0,80)});
+  const t=q.get('theme');if(THEMES.some(x=>x.id===t))D.theme={id:t,accent:''};D.fromUrl=location.search;save()}catch(e){}})();
 
-let tt;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2800)}
-const letter=()=>(D.info.name||'А').trim().charAt(0).toUpperCase()||'А';
-function hoursTxt(){const w=D.work;const on=WORDER.map(i=>w.days.includes(i));const runs=[];let s=-1;
+// ---------- связь с сервером ----------
+async function api(a,body,form){const o={method:body?'POST':'GET',credentials:'same-origin',headers:{}};
+  if(body){if(form)o.body=body;else{o.headers['Content-Type']='application/json';o.body=JSON.stringify(body)}}
+  if(D&&D.csrf)o.headers['X-CSRF']=D.csrf;
+  let r,j;try{r=await fetch('api.php?a='+a,o)}catch(e){throw Object.assign(new Error('Нет связи с интернетом. Попробуйте ещё раз.'),{code:0})}
+  try{j=await r.json()}catch(e){throw Object.assign(new Error('Сервер ответил с ошибкой ('+r.status+'). Попробуйте позже.'),{code:r.status})}
+  if(!j.ok)throw Object.assign(new Error(j.error||'Ошибка'),{code:r.status});return j}
+
+// ---------- общее ----------
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,Math.max(2800,t.length*60))}
+const letter=()=>(D.info&&D.info.name||'А').trim().charAt(0).toUpperCase()||'А';
+function hoursTxt(){const w=D.work;if(!w)return '';const on=WORDER.map(i=>w.days.includes(i));const runs=[];let s=-1;
   for(let i=0;i<=7;i++){if(i<7&&on[i]){if(s<0)s=i}else if(s>=0){runs.push([s,i-1]);s=-1}}
   if(!runs.length)return 'Нет рабочих дней';
   const ds=runs.map(([a,b])=>a===b?WD[WORDER[a]]:b===a+1?WD[WORDER[a]]+', '+WD[WORDER[b]]:WD[WORDER[a]]+'–'+WD[WORDER[b]]).join(', ');
   return ds+' '+w.from+':00–'+w.to+':00'}
 const phDigits=p=>{let d=String(p||'').replace(/\D/g,'');if(d.length===11&&d[0]==='8')d='7'+d.slice(1);if(d.length===10)d='7'+d;return d};
 const fullAddr=()=>{const c=(D.info.city||'').trim(),a=(D.info.addr||'').trim();return c&&a&&!a.toLowerCase().includes(c.toLowerCase())?c+', '+a:(a||c)};
-const okMap=u=>/^https:\/\/(([a-z0-9-]+\.)?2gis\.(ru|com)|go\.2gis\.com)\//i.test(String(u||'').trim());
+const okMap=u=>/^https:\/\/(([a-z0-9-]+\.)?2gis\.(ru|com|kz)|go\.2gis\.com)\//i.test(String(u||'').trim());
 const mapUrl=()=>okMap(D.info.map)?D.info.map.trim():'https://2gis.ru/search/'+encodeURIComponent(fullAddr());
-function paintInfo(){
-  document.querySelectorAll('[data-info]').forEach(e=>{const k=e.dataset.info;e.textContent=k==='hours'?hoursTxt():k==='fulladdr'?fullAddr():(D.info[k]||'')});
-  document.querySelectorAll('[data-map]').forEach(e=>{if(fullAddr()){e.href=mapUrl();e.title='Открыть в 2ГИС'}else e.removeAttribute('href')});
-  document.querySelectorAll('[data-letter]').forEach(e=>e.textContent=letter());
-  document.querySelectorAll('[data-tel]').forEach(e=>{const d=phDigits(D.info.phone);if(d.length>=10)e.href='tel:+'+d;else e.removeAttribute('href')})}
+const lum=h=>{const n=parseInt(h.slice(1),16);const c=[n>>16,n>>8&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+function applyTheme(){const t=(D&&D.theme)||{id:'night'};const r=document.documentElement;r.dataset.theme=THEMES.some(x=>x.id===t.id)?t.id:'night';
+  if(t.accent&&/^#[0-9a-f]{6}$/i.test(t.accent)){r.style.setProperty('--acc',t.accent);r.style.setProperty('--on-acc',lum(t.accent)>.45?'#16171a':'#fff')}
+  else{r.style.removeProperty('--acc');r.style.removeProperty('--on-acc')}
+  const m=$('meta[name=theme-color]');if(m)m.content=getComputedStyle(r).getPropertyValue('--bg').trim()||'#07090f'}
+function paintInfo(){applyTheme();
+  $$('[data-info]').forEach(e=>{const k=e.dataset.info;e.textContent=k==='hours'?hoursTxt():k==='fulladdr'?fullAddr():(D.info[k]||'')});
+  $$('[data-map]').forEach(e=>{if(fullAddr()){e.href=mapUrl();e.title='Открыть в 2ГИС'}else e.removeAttribute('href')});
+  $$('[data-letter]').forEach(e=>e.textContent=letter());
+  $$('[data-tel]').forEach(e=>{const d=phDigits(D.info.phone);if(d.length>=10)e.href='tel:+'+d;else e.removeAttribute('href')});
+  const li=$('#logoImg');if(li){if(D.logo){li.src=D.logo;li.hidden=false}else{li.hidden=true;li.removeAttribute('src')}}}
 
 // ---------- расписание ----------
 const hrs=()=>{const a=[];for(let h=D.work.from;h<D.work.to;h++)a.push(h);return a};
 const clientDays=()=>upcoming(D.work).filter(d=>!D.dayoff.includes(dk(d)));
 // в демо часть часов «занята по телефону», чтобы расписание выглядело живым
-function phList(k){if(!D.samples)return [];const d=parseDk(k);if((d-tomorrow())/864e5>6)return [];let s=d.getDate()*97+d.getMonth()*31+11;return hrs().filter(()=>{s=s*16807%2147483647;return s/2147483647<.3})}
-function taken(k,h){if(phList(k).includes(h))return 'ph';if((D.blocked[k]||[]).includes(h))return 'cl';
-  return D.reqs.find(r=>r.dk===k&&r.status!=='cancel'&&h>=r.h&&h<r.h+(r.len||1))||null}
+function phList(k){if(!DEMO||!D.samples)return [];const d=parseDk(k);if((d-tomorrow())/864e5>6)return [];let s=d.getDate()*97+d.getMonth()*31+11;return hrs().filter(()=>{s=s*16807%2147483647;return s/2147483647<.3})}
+function taken(k,h){if(phList(k).includes(h))return 'ph';if(((D.blocked||{})[k]||[]).includes(h))return 'cl';
+  if(Array.isArray(D.reqs))return D.reqs.find(r=>r.dk===k&&r.status!=='cancel'&&r.status!=='mv'&&h>=r.h&&h<r.h+(r.len||1))||null;
+  return ((D.busy||{})[k]||[]).includes(h)?'bz':null}
 
 // ---------- цены ----------
 const live=()=>D.svc.filter(s=>s.on);
-const st={scr:'home',mode:'list',brand:'Kia',model:'Rio',year:2014,sel:new Set(['oil','pads']),more:false,sym:new Set(),desc:'',day:null,slot:null,name:'',phone:'',err:''};
-const K=()=>{const [kl,kp]=BR[st.brand]||[1,1];const age=Y-st.year;const ka=age>15?1.25:age>8?1.12:1;return {kl:kl*ka,kp,ka}};
+const st={scr:'home',mode:'list',brand:BR.Kia?'Kia':Object.keys(BR)[0],model:'Rio',year:2014,sel:new Set(['oil','pads']),more:false,sym:new Set(),desc:'',day:null,slot:null,name:'',phone:'',ch:null,err:'',busy:false,z:null,zb:null};
+const K=()=>{const [kl,kp]=BR[st.brand]||[1.1,1.2];const age=Y-st.year;const ka=age>15?1.25:age>8?1.12:1;return {kl:kl*ka,kp,ka}};
 const ip=(s,c)=>{const lab=s.l*c.kl;return [r100(lab+s.p[0]*c.kp),r100(lab+s.p[1]*c.kp)]};
 function calc(){const c=K();
   if(st.mode==='diag'){const lo=r100(D.diag*c.kl);return {lo,hi:r100(lo*1.8),h:1,items:[]}}
@@ -97,17 +122,29 @@ const need=()=>Math.max(1,Math.ceil(calc().h-1e-9));
 const fits=(k,h)=>{const n=need();if(h+n>D.work.to)return false;for(let i=0;i<n;i++)if(taken(k,h+i))return false;return true};
 function firstFree(){for(const d of clientDays()){const k=dk(d);for(const h of hrs())if(fits(k,h))return {k,h}}return null}
 const ICON_Q='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M11 8v3M11 14h.01"/></svg>';
+const ICON_OK='<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const ICON_WAIT='<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>';
+const ICON_NO='<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
+
+// какими способами клиент может получить ответ
+function chans(){if(SERVER)return D.channels||{wa:true,call:true};const n=D.ntf;return {sms:n.sms,tg:n.tg?'demo':null,max:n.max?'demo':null,wa:n.wa,call:true}}
+const availCh=()=>{const c=chans();return CHORDER.filter(k=>c[k])};
+const CHHINT={sms:'Ответ мастера придёт SMS на ваш номер.',tg:'После записи откройте нашего бота в Telegram — ответ придёт туда.',max:'После записи откройте нашего бота в MAX — ответ придёт туда.',wa:'Мастер напишет вам в WhatsApp на этот номер.',call:'Мастер перезвонит, чтобы подтвердить время.'};
 
 // =====================================================================
 // САЙТ КЛИЕНТА
 // =====================================================================
-function home(){const c=calc();const cc=K();const f=firstFree();
+const MINE='avtoservis-mine';
+function mine(){try{const m=JSON.parse(localStorage.getItem(MINE)||'null');if(m&&m.t&&m.dk>=dk(today()))return m}catch(e){}return null}
+function remember(t,k,h){try{localStorage.setItem(MINE,JSON.stringify({t,dk:k,h}))}catch(e){}}
+function home(){const c=calc();const cc=K();const f=firstFree();const m=mine();
   const pops=live().filter(s=>s.pop),rest=live().filter(s=>!s.pop);
-  return `<button class="diagB" data-go="diag"><span class="ic">${ICON_Q}</span><span style="flex:1"><b>Не знаю, что сломалось</b><small>Диагностика от ${rub(r100(D.diag*cc.kl))}, ≈ 30 мин</small></span><span aria-hidden="true">→</span></button>
+  return `${m?`<button class="mine" data-z="${esc(m.t)}"><span>Ваша заявка на ${whenTxt(m.dk,m.h)}</span><b>Статус →</b></button>`:''}
+  <button class="diagB" data-go="diag"><span class="ic">${ICON_Q}</span><span style="flex:1"><b>Не знаю, что сломалось</b><small>Диагностика от ${rub(r100(D.diag*cc.kl))}, ≈ 30 мин</small></span><span aria-hidden="true">→</span></button>
   <div class="box"><div class="sub">Или запишитесь сами</div>
-   <div class="g3"><label class="fl">Марка<select class="inp" id="brand">${Object.keys(BR).map(b=>`<option${b===st.brand?' selected':''}>${b}</option>`).join('')}</select></label>
-   <label class="fl">Модель<input class="inp" id="model" value="${esc(st.model)}" autocomplete="off"></label>
-   <label class="fl">Год<select class="inp" id="year">${Array.from({length:Y-1994},(_,i)=>Y-i).map(y=>`<option${y===st.year?' selected':''}>${y}</option>`).join('')}</select></label></div>
+   <div class="g3"><label class="fl">Марка<select class="inp" id="brand">${Object.keys(BR).map(b=>`<option${b===st.brand?' selected':''}>${esc(b)}</option>`).join('')}</select></label>
+   <label class="fl">Модель<input class="inp" id="model" value="${esc(st.model)}" autocomplete="off" maxlength="40"></label>
+   <label class="fl">Год<select class="inp" id="year">${Array.from({length:Y-1979},(_,i)=>Y-i).map(y=>`<option${y===st.year?' selected':''}>${y}</option>`).join('')}</select></label></div>
    <div class="q">Что нужно?</div>
    <div class="chips">${pops.map(s=>`<button class="chip" data-s="${esc(s.id)}" aria-pressed="${st.sel.has(s.id)}">${esc(s.n)}</button>`).join('')}${rest.length?`<button class="chip" data-more="1" aria-pressed="${st.more}">${st.more?'Свернуть':'Ещё…'}</button>`:''}</div>
    ${st.more?`<div class="more">${rest.map(s=>`<label class="mi"><input type="checkbox" data-s="${esc(s.id)}"${st.sel.has(s.id)?' checked':''}><span>${esc(s.n)}</span><em>от ${rub(ip(s,cc)[0])}</em></label>`).join('')}</div>`:''}
@@ -117,8 +154,8 @@ function home(){const c=calc();const cc=K();const f=firstFree();
   <button class="main" data-go="time" ${c.items.length?'':'disabled'}>Выбрать время</button></div>`}
 function diag(){const c=calc();
   return `<button class="back" data-go="home">← Назад</button><h2>Что вы замечаете?</h2><p class="note">Отметьте всё, что подходит. Мастеру будет проще найти причину.</p>
-  <div class="chips">${SY.map((n,i)=>`<button class="chip" data-y="${i}" aria-pressed="${st.sym.has(i)}">${n}</button>`).join('')}</div>
-  <label class="fl">Опишите своими словами (необязательно)<textarea class="inp" id="desc" rows="3" placeholder="Например: стучит спереди справа на неровностях" style="resize:vertical">${esc(st.desc)}</textarea></label>
+  <div class="chips">${SY.map((n,i)=>`<button class="chip" data-y="${i}" aria-pressed="${st.sym.has(i)}">${esc(n)}</button>`).join('')}</div>
+  <label class="fl">Опишите своими словами (необязательно)<textarea class="inp" id="desc" rows="3" maxlength="500" placeholder="Например: стучит спереди справа на неровностях" style="resize:vertical">${esc(st.desc)}</textarea></label>
   <div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><small style="color:var(--dim);font-size:12.5px">Диагностика, ${esc(carName())}</small><div class="tot" style="font-size:21px">${rng(c.lo,c.hi)}</div></div><span style="color:var(--mut);font-size:13.5px;text-align:right">≈ 30–60 мин<br>ремонт после осмотра</span></div>
   <div class="push"><button class="main b" data-go="time">Выбрать время</button></div>`}
 function time(){const c=calc();const days=clientDays();
@@ -127,49 +164,102 @@ function time(){const c=calc();const days=clientDays();
   if(!days.length)return back+`<h2>Когда удобно?</h2><p class="note">Сейчас онлайн-запись закрыта. Позвоните: ${esc(D.info.phone)}</p>`;
   if(!days.some(d=>dk(d)===st.day)){const f=firstFree();st.day=f?f.k:dk(days[0])}
   if(st.slot===null||!fits(st.day,st.slot)){const a=hrs().find(h=>fits(st.day,h));st.slot=a===undefined?null:a}
+  const av=availCh();if(!av.includes(st.ch))st.ch=av[0];
   const cur=parseDk(st.day);
   return `${back}<h2>Когда удобно?</h2>
-  <div class="box" style="padding:10px 14px;font-size:14px;color:#c4cad8">${esc(what)} · ${rng(c.lo,c.hi)} · ≈ ${dur(c.h)}</div>
+  <div class="box" style="padding:10px 14px;font-size:14px;color:var(--mut)">${esc(what)} · ${rng(c.lo,c.hi)} · ≈ ${dur(c.h)}</div>
   <div class="days">${days.map(d=>{const k=dk(d);const n=hrs().filter(h=>fits(k,h)).length;return `<button class="day" data-d="${k}" aria-pressed="${k===st.day}"><b>${wd(d)}, ${d.getDate()}</b><small>${n?n+' '+pl(n):'занято'}</small></button>`}).join('')}</div>
   <div class="slots">${hrs().map(h=>`<button class="slot" data-h="${h}" ${fits(st.day,h)?'':'disabled'} aria-pressed="${h===st.slot}">${h}:00</button>`).join('')}</div>
-  <div class="g2"><label class="fl">Имя<input class="inp" id="name" value="${esc(st.name)}" autocomplete="name" placeholder="Как к вам обращаться"></label>
-  <label class="fl">Телефон<input class="inp" id="phone" type="tel" value="${esc(st.phone)}" autocomplete="tel" placeholder="+7 ..."></label></div>
+  <div class="g2"><label class="fl">Имя<input class="inp" id="name" value="${esc(st.name)}" autocomplete="name" maxlength="60" placeholder="Как к вам обращаться"></label>
+  <label class="fl">Телефон<input class="inp" id="phone" type="tel" value="${esc(st.phone)}" autocomplete="tel" maxlength="30" placeholder="+7 ..."></label></div>
+  <div><div class="sub" style="font-size:14.5px">Как сообщить вам ответ?</div>
+  <div class="chs">${av.map(k=>`<button class="chip" data-ch="${k}" aria-pressed="${st.ch===k}">${CHI[k]}${CHN[k]}</button>`).join('')}</div>
+  <p class="note" style="font-size:13.5px;margin-top:6px">${CHHINT[st.ch]||''}</p></div>
+  <input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
   <p class="err">${esc(st.err)}</p>
-  <div class="push"><button class="main b" data-send="1">${st.slot===null?'В этот день всё занято':'Записаться на '+wd(cur)+' '+dm(cur)+', '+st.slot+':00'}</button>
+  <div class="push"><button class="main b" data-send="1" ${st.busy?'disabled':''}>${st.busy?'Отправляем…':st.slot===null?'В этот день всё занято':'Записаться на '+wd(cur)+' '+dm(cur)+', '+st.slot+':00'}</button>
   <p class="consent">Нажимая кнопку, вы соглашаетесь на обработку имени и телефона для записи.</p></div>`}
+function connectBox(ch,link,after){const n=ch==='tg'?'Telegram':'MAX';
+  const btn=DEMO?`<button class="main b" data-democonnect="${ch}">Открыть ${n}</button>`:`<a class="main b" href="${esc(link)}" target="_blank" rel="noopener">Открыть ${n}</a>`;
+  return `<div class="connect"><b>${after?'Последний шаг: ':''}получите ответ в ${n}</b><p>Откройте бота и нажмите «Старт». Мастер подтвердит запись — сообщение придёт туда.</p>${btn}</div>`}
 let last=null;
-function done(){const q=last;
-  return `<div class="ok"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+function done(){const q=last;const sms=chans().sms;
+  const how={sms:'Мастер подтвердит запись — придёт SMS на ваш номер.',tg:'Мастер подтвердит запись сообщением в Telegram.',max:'Мастер подтвердит запись сообщением в MAX.',wa:'Мастер напишет вам в WhatsApp, обычно в течение часа.',call:'Мастер перезвонит вам, чтобы подтвердить время.'}[q.channel]||'';
+  const link=q.links&&q.links[q.channel];
+  return `<div class="ok">${ICON_OK}</div>
   <h2 style="text-align:center">Заявка отправлена</h2>
-  <p class="note" style="text-align:center">${q.kind==='diag'?'Мастер посмотрит описание, при необходимости перезвонит и подтвердит время.':'Мастер подтвердит запись сообщением, обычно в течение часа.'}</p>
+  <p class="note" style="text-align:center">${how}${(q.channel==='tg'||q.channel==='max')&&sms?' Если не откроете бота — ответ придёт SMS.':''}</p>
+  ${(q.channel==='tg'||q.channel==='max')&&(link||DEMO)?connectBox(q.channel,link,true):''}
   <div class="box rows"><div><span>Когда</span><b>${whenTxt(q.dk,q.h)}</b></div><div><span>Машина</span><b>${esc(q.car)}</b></div><div><span>Что</span><b>${esc(q.short)}</b></div><div><span>Примерно</span><b class="nw">${esc(q.price)}</b></div><div><span>Адрес</span><b>${esc(fullAddr())}</b></div></div>
   <div class="cact"><a href="${esc(mapUrl())}" target="_blank" rel="noopener">Как проехать</a>${phDigits(D.info.phone).length>=10?`<a href="tel:+${phDigits(D.info.phone)}">Позвонить</a>`:''}</div>
-  <div class="push">${DEMO?'<a class="peek" href="master.html">Посмотреть заявку глазами мастера →</a>':''}<button class="ghost" data-again="1" style="width:100%">Новая запись</button></div>`}
+  <div class="push"><button class="ghost" data-z="${esc(q.token)}" style="width:100%">Статус заявки</button>${DEMO?`<a class="peek" href="${CAB}">Посмотреть заявку глазами мастера →</a>`:''}<button class="ghost" data-again="1" style="width:100%">Новая запись</button></div>`}
+const ZT={new:['Ждём ответа мастера','wait',ICON_WAIT],ok:['Запись подтверждена','',ICON_OK],mv:['Мастер просит выбрать другое время','wait',ICON_WAIT],cancel:['Запись отменена','no',ICON_NO]};
+function status(){const b=st.zb;
+  if(!b)return `<button class="back" data-go="home">← На главную</button><p class="note">${st.err?esc(st.err):'Загружаем…'}</p>`;
+  const z=ZT[b.status]||ZT.new;const link=b.links&&b.links[b.channel];
+  return `<button class="back" data-go="home">← На главную</button><div class="ok ${z[1]}">${z[2]}</div><h2 style="text-align:center">${z[0]}</h2>
+  ${b.status==='new'?`<p class="note" style="text-align:center">${{sms:'Ответ придёт SMS.',tg:'Ответ придёт в Telegram.',max:'Ответ придёт в MAX.',wa:'Мастер напишет в WhatsApp.',call:'Мастер перезвонит.'}[b.channel]||''}</p>`:''}
+  ${b.status==='mv'?'<p class="note" style="text-align:center">На это время записать не получается. Выберите другое — это займёт минуту.</p><button class="main b" data-go="home">Выбрать другое время</button>':''}
+  ${b.status==='new'&&(b.channel==='tg'||b.channel==='max')&&!b.linked&&(link||DEMO)?connectBox(b.channel,link,false):''}
+  <div class="box rows"><div><span>Когда</span><b>${esc(b.when)}</b></div><div><span>Машина</span><b>${esc(b.car)}</b></div><div><span>Что</span><b>${esc(b.what)}</b></div>${b.price?`<div><span>Примерно</span><b class="nw">${esc(b.price)}</b></div>`:''}<div><span>Адрес</span><b>${esc(fullAddr())}</b></div></div>
+  <div class="cact"><a href="${esc(mapUrl())}" target="_blank" rel="noopener">Как проехать</a>${phDigits(D.info.phone).length>=10?`<a href="tel:+${phDigits(D.info.phone)}">Позвонить</a>`:''}</div>
+  <div class="push"><button class="ghost" data-zre="1">Обновить статус</button></div>`}
+async function loadStatus(t){st.z=t;st.zb=null;st.err='';st.scr='status';renderClient();
+  try{history.replaceState(null,'','?z='+encodeURIComponent(t))}catch(e){}
+  if(DEMO){D=load();const r=D.reqs.find(x=>x.token===t||x.id===t);
+    if(!r){st.err='Заявка не найдена. Возможно, демо было сброшено.';renderClient();return}
+    st.zb={when:whenTxt(r.dk,r.h),car:r.car,what:r.kind==='diag'?'Диагностика':r.what,price:r.price,status:r.status,channel:r.channel,linked:!!r.linked,links:{}};renderClient();return}
+  try{const j=await api('status&t='+encodeURIComponent(t));D=j.state;st.zb=j.b}catch(e){st.err=e.message}renderClient()}
+function paintAbout(){const sec=$('#aboutSec');if(!sec)return;const a=(D.info.about||'').trim(),ph=D.photos||[];sec.hidden=!a&&!ph.length;if(sec.hidden)return;
+  const el=$('#about');el.className='about'+(ph.length?'':' nophoto')+(a?'':' notext');
+  el.innerHTML=(a?`<p>${esc(a)}</p>`:'')+(ph.length?`<div class="gal">${ph.slice(0,8).map(s=>`<img src="${esc(s)}" alt="Фото сервиса" loading="lazy">`).join('')}</div>`:'')}
+function demoThemes(){const e=$('#demoTheme');if(!e)return;e.innerHTML='Тема: '+THEMES.map(t=>`<button data-dt="${t.id}" aria-pressed="${(D.theme||{}).id===t.id}">${t.name}</button>`).join('')}
 function renderClient(){paintInfo();document.title=(D.info.name||'Автосервис')+': запись онлайн';
-  $('#w').innerHTML=({home,diag,time,done})[st.scr]();
+  $('#w').innerHTML=({home,diag,time,done,status})[st.scr]();
   const f=firstFree();$('#freeTop').textContent=f?'Ближайшее свободное окно: '+whenTxt(f.k,f.h):'Свободных окон пока нет';
   const c=K();$('#tilesNote').textContent='Цены для '+carName()+', примерные';
   const pops=live().filter(s=>s.pop);const show=pops.concat(live().filter(s=>!s.pop)).slice(0,6);
-  $('#tiles').innerHTML=show.map(s=>{const p=ip(s,c);return `<div class="tile"><div><b>${esc(s.n)}</b><small>≈ ${dur(s.h*c.ka)}</small></div><i>от ${rub(p[0])}</i></div>`}).join('')}
+  $('#tiles').innerHTML=show.map(s=>{const p=ip(s,c);return `<div class="tile"><div><b>${esc(s.n)}</b><small>≈ ${dur(s.h*c.ka)}</small></div><i>от ${rub(p[0])}</i></div>`}).join('');
+  paintAbout();if(DEMO)demoThemes()}
+async function refreshPublic(){if(!SERVER)return;try{const j=await api('public');D=j.state;if(st.scr!=='done'&&st.scr!=='status'&&!st.busy){const a=document.activeElement;if(!a||!a.matches('input,textarea,select'))renderClient()}}catch(e){}}
+
+async function send(){
+  if(st.slot===null){st.err='В этот день нет свободных окон, выберите другой';renderClient();return}
+  if(phDigits(st.phone).length!==11){st.err='Укажите телефон полностью, например +7 900 123-45-67';renderClient();$('#phone').focus();return}
+  const c=calc();const dg=st.mode==='diag';
+  if(DEMO){D=load();if(!fits(st.day,st.slot)){st.err='Это время только что заняли, выберите другое';st.slot=null;renderClient();return}
+    const tok='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+    const r={id:tok,token:tok,kind:dg?'diag':'list',dk:st.day,h:st.slot,len:need(),car:carName(),
+      what:dg?([...st.sym].map(i=>SY[i]).join(', ')||'не указаны'):c.items.map(s=>s.n).join('; '),desc:dg?st.desc.trim():'',price:rng(c.lo,c.hi),
+      name:st.name.trim(),phone:st.phone.trim(),status:'new',channel:st.ch,linked:false,notified:'',ts:Date.now()};
+    D.reqs.unshift(r);save();
+    last={...r,short:dg?'Диагностика':(c.items.length>2?c.items.length+' работы':c.items.map(s=>s.n).join(', ')),links:{}};
+    remember(tok,r.dk,r.h);st.scr='done';renderClient();return}
+  st.busy=true;st.err='';renderClient();
+  try{const j=await api('book',{mode:st.mode,ids:[...st.sel],brand:st.brand,model:st.model.trim(),year:st.year,sym:[...st.sym],desc:st.desc.trim(),
+      dk:st.day,h:st.slot,name:st.name.trim(),phone:st.phone.trim(),channel:st.ch,hp:($('#hp')||{}).value||''});
+    D=j.state;last={kind:j.kind,dk:j.dk,h:j.h,car:j.car,short:j.short,price:j.price,token:j.token,channel:j.channel,links:j.links||{}};
+    remember(j.token,j.dk,j.h);st.scr='done'}
+  catch(e){st.err=e.message;if(e.code===409){st.slot=null;try{D=(await api('public')).state}catch(x){}}}
+  st.busy=false;renderClient()}
 
 function initClient(){
   if(DEMO){$('#demobar').hidden=false;$('#demoFoot').hidden=false}
   const w=$('#w');
   w.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-    if(b.dataset.go){const g=b.dataset.go;if(g==='diag')st.mode='diag';if(g==='time'&&st.scr==='home')st.mode='list';if(g==='home')st.mode='list';st.scr=g;st.slot=null;st.err='';if(g==='time'){const f=firstFree();if(f)st.day=f.k}renderClient();w.scrollIntoView({block:'nearest'});return}
+    if(b.dataset.go){const g=b.dataset.go;if(g==='diag')st.mode='diag';if(g==='time'&&st.scr==='home')st.mode='list';if(g==='home'){st.mode='list';st.z=null;try{history.replaceState(null,'',location.pathname)}catch(x){}}
+      st.scr=g;st.slot=null;st.err='';if(g==='time'){const f=firstFree();if(f)st.day=f.k;refreshPublic()}renderClient();w.scrollIntoView({block:'nearest'});return}
     if(b.dataset.s){const id=b.dataset.s;st.sel.has(id)?st.sel.delete(id):st.sel.add(id);renderClient();return}
     if(b.dataset.more){st.more=!st.more;renderClient();return}
     if(b.dataset.y){const i=+b.dataset.y;st.sym.has(i)?st.sym.delete(i):st.sym.add(i);renderClient();return}
     if(b.dataset.d){st.day=b.dataset.d;st.slot=null;renderClient();return}
     if(b.dataset.h){st.slot=+b.dataset.h;st.err='';renderClient();return}
-    if(b.dataset.send){if(st.slot===null){st.err='В этот день нет свободных окон, выберите другой';renderClient();return}
-      if(phDigits(st.phone).length<10){st.err='Укажите телефон, чтобы мастер подтвердил запись';renderClient();$('#phone').focus();return}
-      D=load();if(!fits(st.day,st.slot)){st.err='Это время только что заняли, выберите другое';st.slot=null;renderClient();return}
-      const c=calc();const dg=st.mode==='diag';
-      last={id:'r'+Date.now(),kind:dg?'diag':'list',dk:st.day,h:st.slot,len:need(),car:carName(),
-        what:dg?([...st.sym].map(i=>SY[i]).join(', ')||'не указаны'):c.items.map(s=>s.n).join('; '),
-        short:dg?'Диагностика':(c.items.length>2?c.items.length+' работы':c.items.map(s=>s.n).join(', ')),desc:dg?st.desc.trim():'',price:rng(c.lo,c.hi),name:st.name.trim(),phone:st.phone.trim(),status:'new',ts:Date.now()};
-      D.reqs.unshift(last);save();st.scr='done';renderClient();return}
+    if(b.dataset.ch){st.ch=b.dataset.ch;renderClient();return}
+    if(b.dataset.send){if(!st.busy)send();return}
+    if(b.dataset.z){loadStatus(b.dataset.z);w.scrollIntoView({block:'nearest'});return}
+    if(b.dataset.zre){loadStatus(st.z);return}
+    if(b.dataset.democonnect){const t=last?last.token:st.z;if(DEMO){D=load();const r=D.reqs.find(x=>x.token===t);if(r){r.linked=true;save()}}
+      toast('В рабочей версии откроется бот сервиса. Клиент нажимает «Старт» — и ответ мастера придёт туда');if(st.scr==='status')loadStatus(st.z);return}
     if(b.dataset.again){Object.assign(st,{scr:'home',mode:'list',slot:null,sym:new Set(),desc:'',err:''});renderClient();return}
   });
   w.addEventListener('change',e=>{const t=e.target;
@@ -179,34 +269,86 @@ function initClient(){
   w.addEventListener('input',e=>{const t=e.target;
     if(t.id==='model'){st.model=t.value;const l=w.querySelector('.sum small');if(l&&calc().items.length)l.textContent='Примерно, для '+carName()}
     if(t.id==='desc')st.desc=t.value;if(t.id==='name')st.name=t.value;if(t.id==='phone')st.phone=t.value});
-  document.querySelector('[data-top]').addEventListener('click',e=>{e.preventDefault();$('#start').scrollIntoView()});
-  renderClient();
+  $$('[data-top]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();$('#start').scrollIntoView()}));
+  const dt=$('#demoTheme');if(dt)dt.addEventListener('click',e=>{const b=e.target.closest('[data-dt]');if(!b)return;D=load();D.theme={id:b.dataset.dt,accent:''};save();renderClient()});
+  const z=new URLSearchParams(location.search).get('z');
+  if(z)loadStatus(z);else renderClient();
+  if(SERVER)document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPublic()});
 }
 
 // =====================================================================
 // КАБИНЕТ МАСТЕРА
 // =====================================================================
-const os={tab:'req',filter:'new',day:null,step:'phone',set:false,add:null,edit:null};
+const os={tab:'req',filter:'new',day:null,lstep:'login',set:false,add:null,edit:null,push:null,sent:null,resetFile:false};
 const IC={
- req:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg>',
- sch:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
- pr:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12l9-9h8v8l-9 9z"/><circle cx="16" cy="8" r="1.5"/></svg>',
- me:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
- site:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>'};
-const TABS=[['req','Заявки'],['sch','Расписание'],['pr','Цены'],['me','Профиль']];
-const newCount=()=>D.reqs.filter(r=>r.status==='new').length;
+ req:SVG('<path d="M4 5h16v11H8l-4 4z"/>',22),
+ sch:SVG('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',22),
+ pr:SVG('<path d="M3 12l9-9h8v8l-9 9z"/><circle cx="16" cy="8" r="1.5"/>',22),
+ web:SVG('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/>',22),
+ set:SVG('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',22),
+ site:SVG('<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',22),
+ bell:SVG('<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/>'),
+ mail:SVG('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>')};
+const TABS=[['req','Заявки'],['sch','Расписание'],['pr','Цены'],['web','Сайт'],['set','Настройки']];
+const newCount=()=>(D.reqs||[]).filter(r=>r.status==='new').length;
 const ST={new:['Новая',''],ok:['Подтверждена','g'],mv:['Предложено другое время','m'],cancel:['Отменена','x']};
-const clientUrl=()=>{try{return new URL('./',location.href).href}catch(e){return ''}};
+const clientUrl=()=>SERVER&&D.site?D.site:(()=>{try{return new URL('./',location.href).href}catch(e){return ''}})();
+const authed=()=>DEMO?!!D.auth:!!(D&&D.csrf);
 
-function renderLogin(){const L=$('#login');
-  L.innerHTML=`<div class="lcard"><div class="appicon">${esc(letter())}</div><h1>Кабинет мастера</h1><p style="margin:0;color:var(--mut)">${esc(D.info.name)} · заявки, расписание и цены в одном месте</p>
-  ${os.step==='phone'?`<label class="fl" style="font-size:13.5px">Телефон<input class="inp" id="lphone" type="tel" value="${esc(D.info.phone)}" autocomplete="tel"></label>
-    <button class="main b" data-l="code">Получить код</button>`
-  :`<label class="fl" style="font-size:13.5px">Код<input class="inp" id="lcode" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="one-time-code" style="font-size:22px;letter-spacing:.4em;text-align:center"></label>
-    <p class="err" id="lerr"></p><button class="main b" data-l="in">Войти</button><button class="ghost" data-l="phone">Изменить номер</button>`}
-  ${DEMO?'<p class="demo-hint">Это демо: код никуда не отправляется, он всегда <b style="color:var(--ink)">1234</b>.</p>':''}
-  ${DEMO?'<a class="ghost" href="./">← Вернуться на сайт клиента</a>':''}</div>`;
-  const c=$('#lcode');if(c)c.focus()}
+// действие мастера: в демо меняем данные в браузере, в рабочей версии — на сервере
+let busy=false;
+async function act(a,p,local,msg){if(busy)return false;
+  if(DEMO){let m;try{m=local?local():undefined}catch(e){toast(e.message);return false}save();renderOwner();if(m!==null)toast(m||msg||'Сохранено');return true}
+  busy=true;document.body.style.cursor='progress';
+  try{const j=await api(a,p||{});if(j.state)D=j.state;renderOwner();toast(j.msg||msg||'Сохранено');return true}
+  catch(e){if(e.code===401)loggedOut('Войдите снова');else toast(e.message);return false}
+  finally{busy=false;document.body.style.cursor=''}}
+function loggedOut(msg){D=Object.assign({},BOOT.state||D,{csrf:null});os.lstep='login';renderOwner();if(msg)toast(msg)}
+const fail=m=>{throw new Error(m)};
+
+// ----- вход -----
+function renderLogin(){const L=$('#login');const tzs=BOOT.timezones||{};const s=os.lstep;
+  const head=`<div class="appicon">${esc(letter())}</div><h1>${s==='setup'?'Настройка кабинета':'Кабинет мастера'}</h1>`;
+  let body='';
+  if(DEMO)body=`<p style="margin:0;color:var(--mut)">${esc(D.info.name)} · заявки, расписание и цены в одном месте</p>
+    <label class="fl" style="font-size:13.5px">Пароль<input class="inp" id="lpass" type="password" autocomplete="current-password"></label>
+    <button class="main b" data-l="in">Войти</button><p class="demo-hint">Это демо: подойдёт любой пароль.</p><a class="ghost" href="./">← Вернуться на сайт клиента</a>`;
+  else if(s==='setup')body=`<p style="margin:0;color:var(--mut)">Делается один раз. Код установки лежит в файле <b>core/data/setup-code.txt</b> на хостинге.</p>
+    <label class="fl">Код установки<input class="inp" id="sCode" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+    <label class="fl">Название сервиса<input class="inp" id="sName" maxlength="80" placeholder="Например: Привод"></label>
+    <div class="g2"><label class="fl">Город<input class="inp" id="sCity" maxlength="40"></label><label class="fl">Телефон<input class="inp" id="sPhone" type="tel" maxlength="30"></label></div>
+    <label class="fl">Адрес (улица, дом, бокс)<input class="inp" id="sAddr" maxlength="120"></label>
+    <label class="fl">Часовой пояс<select class="inp" id="sTz">${Object.entries(tzs).map(([k,v])=>`<option value="${esc(k)}"${k==='Europe/Moscow'?' selected':''}>${esc(v)}</option>`).join('')}</select></label>
+    <label class="fl">Пароль для входа (не короче 8 символов)<input class="inp" id="sPass" type="password" autocomplete="new-password"></label>
+    <label class="fl">Пароль ещё раз<input class="inp" id="sPass2" type="password" autocomplete="new-password"></label>
+    <p class="err" id="lerr"></p><button class="main b" data-l="setup">Сохранить и войти</button>`;
+  else if(s==='reset')body=`<p style="margin:0;color:var(--mut)">Пришлём код в Telegram, MAX, на почту или SMS — туда, что подключено в кабинете.</p>
+    <p class="err" id="lerr"></p><button class="main b" data-l="rq">Прислать код</button><button class="ghost" data-l="login">Назад</button>`;
+  else if(s==='reset2')body=`<p style="margin:0;color:var(--mut)">${os.resetFile?'Найден файл сброса пароля. Придумайте новый пароль.':'Код отправлен: '+esc((os.sent||[]).join(', '))+'.'}</p>
+    ${os.resetFile?'':'<label class="fl">Код<input class="inp" id="rCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>'}
+    <label class="fl">Новый пароль<input class="inp" id="rPass" type="password" autocomplete="new-password"></label>
+    <p class="err" id="lerr"></p><button class="main b" data-l="rset">Сменить пароль и войти</button><button class="ghost" data-l="login">Назад</button>`;
+  else if(s==='nocode')body=`<p style="margin:0;color:var(--mut)">В кабинете не подключено ни одного способа получить код. Сбросить пароль можно через хостинг:</p>
+    <ol style="margin:0;padding-left:20px;color:var(--mut)"><li>Зайдите в панель Beget → «Файловый менеджер».</li><li>Откройте папку <b>core/data</b> рядом с public_html.</li><li>Создайте пустой файл <b>reset-password.txt</b>.</li><li>Вернитесь сюда и нажмите «Прислать код» ещё раз.</li></ol>
+    <button class="main b" data-l="rq">Прислать код</button><button class="ghost" data-l="login">Назад</button>`;
+  else body=`<p style="margin:0;color:var(--mut)">${esc(D.info.name)} · заявки, расписание и цены</p>
+    <label class="fl" style="font-size:13.5px">Пароль<input class="inp" id="lpass" type="password" autocomplete="current-password"></label>
+    <p class="err" id="lerr"></p><button class="main b" data-l="in">Войти</button><button class="ghost" data-l="reset">Забыли пароль?</button>`;
+  L.innerHTML=`<div class="lcard">${head}${body}</div>`;
+  const f=L.querySelector('input');if(f)f.focus()}
+async function loginAct(a){const v=id=>{const e=$('#'+id);return e?e.value:''};const err=m=>{const e=$('#lerr');if(e)e.textContent=m};
+  if(DEMO){if(a==='in'){D.auth=true;save();renderOwner()}return}
+  if(a==='login'||a==='reset'){os.lstep=a;renderLogin();return}
+  if(busy)return;busy=true;
+  try{
+    if(a==='in'){const j=await api('login',{pass:v('lpass')});D=j.state;renderOwner()}
+    else if(a==='setup'){if(v('sPass')!==v('sPass2'))throw new Error('Пароли не совпадают');
+      const j=await api('setup',{code:v('sCode').trim(),name:v('sName'),city:v('sCity'),addr:v('sAddr'),phone:v('sPhone'),tz:v('sTz'),pass:v('sPass')});
+      BOOT.setup=true;D=j.state;os.tab='set';renderOwner();toast('Кабинет настроен. Подключите уведомления о заявках')}
+    else if(a==='rq'){const j=await api('reset_request',{});
+      if(j.file){os.resetFile=true;os.lstep='reset2'}else if(!j.sent||!j.sent.length){os.lstep='nocode'}else{os.resetFile=false;os.sent=j.sent;os.lstep='reset2'}renderLogin()}
+    else if(a==='rset'){const j=await api('reset_confirm',{code:v('rCode').trim(),pass:v('rPass')});D=j.state;renderOwner();toast('Пароль изменён')}
+  }catch(e){err(e.message)}finally{busy=false}}
 
 // ----- веб-приложение (установка на экран «Домой») -----
 let installEvt=null;
@@ -217,32 +359,44 @@ function installBody(){
   if(isIOS())return `<b>Добавьте кабинет на экран «Домой»</b><p>Откройте эту страницу в Safari → кнопка «Поделиться» (квадрат со стрелкой вверх) → «На экран Домой» → «Добавить».</p>`;
   return `<b>Добавьте кабинет на экран телефона</b><p>Откройте эту страницу в Chrome или Яндекс Браузере → меню ⋮ → «Установить приложение» или «Добавить на главный экран».</p>`}
 function installBox(){if(isStandalone())return `<div class="box"><b>Приложение установлено</b><p class="note" style="margin:4px 0 0;font-size:14px">Кабинет открывается с иконки на экране телефона.</p></div>`;
-  return `<div class="box install" style="margin:0">${'<div>'+installBody()+'</div>'}</div>`}
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(MODE==='owner'&&D.auth&&os.add===null&&os.edit===null)renderOwner()});
+  return `<div class="box install" style="margin:0"><div>${installBody()}</div></div>`}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(MODE==='owner'&&authed()&&os.add===null&&os.edit===null)renderOwner()});
 window.addEventListener('appinstalled',()=>{installEvt=null;if(MODE==='owner'){toast('Готово: кабинет на экране телефона');renderOwner()}});
 
 function navHtml(mobile){const n=newCount();return TABS.map(([k,t])=>`<button class="${mobile?'':'tab'}" data-tab="${k}" ${os.tab===k?'aria-current="page"':''}>${IC[k]}<span>${t}</span>${k==='req'&&n?`<span class="bd">${n}</span>`:''}</button>`).join('')}
 
+// ----- Заявки -----
 function waText(r){const hi='Здравствуйте'+(r.name?', '+r.name:'')+'! Это '+D.info.name+'. ';
   return r.status==='mv'?hi+'На '+whenTxt(r.dk,r.h)+' записать не получается. Когда вам ещё удобно приехать?'
   :hi+'Подтверждаю запись: '+whenTxt(r.dk,r.h)+'. Адрес: '+fullAddr()+'. Ждём вас!'}
-function contactBtns(r){const d=phDigits(r.phone);if(d.length<10)return '';
-  return `<a href="tel:+${d}">Позвонить</a>`}
+function contactBtns(r){const d=phDigits(r.phone);if(d.length<10)return '';return `<a href="tel:+${d}">Позвонить</a>`}
 function waBtn(r){const d=phDigits(r.phone);if(d.length<10)return '';
   return `<a class="wa" href="https://wa.me/${d}?text=${encodeURIComponent(waText(r))}" target="_blank" rel="noopener">Написать в WhatsApp</a>`}
+const NOTIF={tg:'отправлено в Telegram ✓',max:'отправлено в MAX ✓',sms:'отправлено SMS ✓',manual:'напишите или позвоните сами',fail:'не доставлено — позвоните клиенту'};
+function chLine(r){if(r.kind==='manual'||!r.channel)return '';let s='Ответ клиенту: '+(CHN[r.channel]||r.channel).toLowerCase().replace('sms','SMS').replace('telegram','Telegram').replace('whatsapp','WhatsApp');
+  if((r.channel==='tg'||r.channel==='max')&&!r.linked&&r.status==='new')s+=' · клиент ещё не открыл бота'+(N().sms.client?' (тогда уйдёт SMS)':'');
+  if(r.notified&&NOTIF[r.notified])s+=' · '+NOTIF[r.notified];
+  return `<span class="chn${r.notified==='fail'?' warn':''}">${CHI[r.channel]||''}${esc(s)}</span>`}
 function reqCard(r){const s=ST[r.status]||ST.new;
   const tg=r.status==='new'?(r.kind==='diag'?'<span class="tag y">Нужен осмотр</span>':'<span class="tag">Новая запись</span>'):r.kind==='manual'&&r.status==='ok'?'<span class="tag m">Записан вручную</span>':`<span class="tag ${s[1]}">${s[0]}</span>`;
+  const manualMsg=r.channel==='wa'||r.channel==='call'||r.notified==='fail'||r.notified==='manual';
   return `<div class="rq${r.status==='new'?' new':''}" data-id="${esc(r.id)}"><div class="top"><span class="when">${whenTxt(r.dk,r.h)}</span>${tg}</div>
   <span>${esc(r.car)}${r.len>1?` <span class="k">· ${r.len} ч</span>`:''}</span>${r.what?`<span>${r.kind==='diag'?'Диагностика. Симптомы: ':''}${esc(r.what)}</span>`:''}${r.desc?`<span class="k">«${esc(r.desc)}»</span>`:''}
   ${r.price?`<span><span class="k">Ориентир:</span> ${esc(r.price)}</span>`:''}<span><span class="k">Клиент:</span> ${esc(r.name||'Без имени')} · <span class="nw">${esc(r.phone||'—')}</span>${r.sample?' <span class="k">· пример</span>':''}</span>
+  ${chLine(r)}
   ${r.status==='new'?`<div class="acts"><button class="p" data-a="ok">Подтвердить</button><button data-a="mv">Другое время</button>${contactBtns(r)}<button data-a="cancel">Отклонить</button></div>`
-  :r.status!=='cancel'?`<div class="acts">${waBtn(r)}${contactBtns(r)}<button data-a="cancel">Отменить запись</button></div>`:''}</div>`}
-function pReq(){const list=D.reqs.filter(r=>os.filter==='new'?r.status==='new':os.filter==='ok'?r.status==='ok'||r.status==='mv':true).slice().sort((a,b)=>(a.dk+String(a.h).padStart(2,'0')).localeCompare(b.dk+String(b.h).padStart(2,'0')));
-  const n=newCount();
+  :r.status!=='cancel'?`<div class="acts">${manualMsg||r.kind==='manual'?waBtn(r):''}${contactBtns(r)}<button data-a="cancel">Отменить запись</button></div>`:''}</div>`}
+function pReq(){const list=(D.reqs||[]).filter(r=>os.filter==='new'?r.status==='new':os.filter==='ok'?r.status==='ok'||r.status==='mv':true).slice().sort((a,b)=>(a.dk+String(a.h).padStart(2,'0')).localeCompare(b.dk+String(b.h).padStart(2,'0')));
+  const n=newCount();const nf=N();const noAlerts=SERVER&&!nf.push&&!nf.tg.owner&&!nf.max.owner&&!nf.sms.owner&&!nf.email.to;
   return `${D.hideInstall||isStandalone()?'':`<div class="install"><img src="icons/icon-192.png" alt="" width="40" height="40" style="border-radius:12px;flex:none"><div>${installBody()}</div><button data-hide="1" aria-label="Скрыть подсказку">×</button></div>`}
+  ${noAlerts?`<div class="install"><span class="ni" style="flex:none">${IC.bell}</span><div><b>Уведомления о заявках выключены</b><p>Включите их, чтобы не пропустить клиента.</p><button class="main b" data-tab="set" style="margin-top:10px;min-height:44px;font-size:16px">Включить</button></div></div>`:''}
   <div class="ptitle"><h2>Заявки</h2><span>${n?n+' ждут ответа':'Новых заявок нет'}</span></div>
   <div class="filt"><button class="chip" data-f="new" aria-pressed="${os.filter==='new'}">Новые ${n?'('+n+')':''}</button><button class="chip" data-f="ok" aria-pressed="${os.filter==='ok'}">Подтверждённые</button><button class="chip" data-f="all" aria-pressed="${os.filter==='all'}">Все</button></div>
   ${list.length?list.map(reqCard).join(''):`<p class="empty">${os.filter==='new'?'Новых заявок нет. Как только клиент запишется на сайте, она появится здесь.':'Пока пусто'}</p>`}`}
+function demoNotified(r,s){if(r.kind==='manual')return '';if(r.channel==='tg'||r.channel==='max')return r.linked?r.channel:(D.ntf.sms?'sms':'fail');if(r.channel==='sms')return 'sms';return 'manual'}
+function statusMsg(n,s){const base={ok:'Подтверждено',mv:'Предложено другое время',cancel:'Запись отменена, время освободилось'}[s];
+  const tail={tg:'Клиенту ушло сообщение в Telegram',max:'Клиенту ушло сообщение в MAX',sms:'Клиенту ушло SMS',manual:'Напишите клиенту: кнопка WhatsApp, текст уже готов',fail:'Сообщение не доставлено — позвоните клиенту'}[n];
+  return base+(tail?'. '+tail:'')+(DEMO&&n&&n!=='manual'?' (в демо не отправляется)':'')}
 
 // ----- Расписание -----
 function settingsBox(){const w=D.work;
@@ -259,13 +413,13 @@ function freeRun(k,h){let n=0;while(h+n<D.work.to&&!taken(k,h+n))n++;return n}
 function schRow(k,h,j,off){const t=taken(k,h);
   if(t==='ph')return `<div class="sr ph"><span class="h">${h}:00</span><span class="t">${PHCARS[(j+parseDk(k).getDate())%PHCARS.length]}<small>записан по телефону · пример</small></span><span></span></div>`;
   if(t==='cl')return off?'':`<div class="sr cl"><span class="h">${h}:00</span><span class="t" style="color:var(--dim)">Закрыто</span><button class="sbtn" data-open="${h}">Открыть</button></div>`;
-  if(t&&t.id){const s=ST[t.status]||ST.new;const lbl=t.kind==='manual'?esc(t.car):esc(t.car.split(',')[0])+' · '+(t.kind==='diag'?'диагностика':esc(t.what.split(';')[0]));
+  if(t&&t.id!==undefined){const s=ST[t.status]||ST.new;const lbl=t.kind==='manual'?esc(t.car):esc(t.car.split(',')[0])+' · '+(t.kind==='diag'?'диагностика':esc(t.what.split(';')[0]));
     return `<div class="sr bk"><span class="h">${h}:00</span><span class="t">${lbl}<small>${esc(t.name||'Клиент')} · ${t.status==='new'?'ждёт подтверждения':s[0].toLowerCase()}${h>t.h?' · продолжение':''}</small></span><span class="tag ${t.status==='new'?'':t.kind==='manual'?'m':s[1]}">${t.status==='new'?'новая':t.kind==='manual'?'вручную':'с сайта'}</span></div>`}
   if(off)return '';
   if(os.add===h){const mx=Math.max(1,freeRun(k,h));
     return `<div class="sr"><span class="h">${h}:00</span><div class="addform">
-    <input class="inp" id="mWhat" placeholder="Машина и работа: Kia Rio, замена масла">
-    <div class="g2" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><input class="inp" id="mName" placeholder="Имя клиента"><input class="inp" id="mPhone" type="tel" placeholder="Телефон"></div>
+    <input class="inp" id="mWhat" placeholder="Машина и работа: Kia Rio, замена масла" maxlength="80">
+    <div class="g2"><input class="inp" id="mName" placeholder="Имя клиента" maxlength="60"><input class="inp" id="mPhone" type="tel" placeholder="Телефон" maxlength="30"></div>
     <label class="fl">Сколько займёт<select class="inp" id="mLen">${Array.from({length:Math.min(mx,8)},(_,i)=>`<option value="${i+1}">${i+1} ч</option>`).join('')}</select></label>
     <div class="acts"><button class="p" data-madd="${h}">Записать</button><button data-mcancel="1">Отмена</button></div></div></div>`}
   return `<div class="sr"><span class="h">${h}:00</span><span class="t" style="color:var(--green)">Свободно</span><span class="sbs"><button class="sbtn" data-add="${h}">Записать</button><button class="sbtn" data-close="${h}">Закрыть</button></span></div>`}
@@ -299,61 +453,146 @@ function pPr(){return `<div class="ptitle"><h2>Цены</h2><span>Меняютс
   <div class="box" style="padding:0"><div class="phead"><span>Работа</span><span>На сайте</span></div>${D.svc.map(svcRow).join('')}${os.edit==='new'?svcForm(null):''}${D.svc.length||os.edit==='new'?'':'<p class="empty">Прайс пуст. Добавьте первую работу.</p>'}</div>
   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><button class="ghost" data-newsvc="1">+ Добавить работу</button><button class="ghost" data-reset="1">Вернуть прайс по умолчанию</button></div>`}
 
-// ----- Профиль -----
-function pMe(){const u=clientUrl();return `<div class="ptitle"><h2>Профиль</h2></div>
+// ----- Сайт: оформление и данные -----
+function pWeb(){const u=clientUrl();const t=D.theme||{id:'night',accent:''};const photos=D.photos||[];
+  return `<div class="ptitle"><h2>Сайт</h2><a class="sbtn" href="./" target="_blank" rel="noopener">Открыть сайт ↗</a></div>
   <div class="form">
+   <div class="sect">Оформление</div>
+   <div class="themes">${THEMES.map(x=>`<button class="thc" data-th="${x.id}" aria-pressed="${t.id===x.id}" style="--pi:${x.pv[1]};--pa:${t.id===x.id&&t.accent?t.accent:x.pv[2]}"><i style="background:${x.pv[0]}"></i><span>${x.name}</span></button>`).join('')}</div>
+   <div><div class="fl" style="margin-bottom:6px">Фирменный цвет (кнопки и акценты)</div>
+   <div class="swatches"><button data-acc="" aria-pressed="${!t.accent}" title="Как в теме" style="background:${(THEMES.find(x=>x.id===t.id)||THEMES[0]).pv[2]}"></button>${ACCENTS.map(c=>`<button data-acc="${c}" aria-pressed="${t.accent===c}" style="background:${c}" aria-label="Цвет ${c}"></button>`).join('')}<input type="color" data-accpick="1" value="${/^#[0-9a-f]{6}$/i.test(t.accent)?t.accent:'#3d6bff'}" aria-label="Свой цвет"></div></div>
+   <div class="sect">Логотип</div>
+   <div class="logoprev">${D.logo?`<img src="${esc(D.logo)}" alt="Логотип">`:'<span class="note" style="font-size:14px">Без логотипа на сайте показывается название.</span>'}
+   <label class="upl">${D.logo?'Заменить':'Загрузить логотип'}<input type="file" accept="image/png,image/jpeg,image/webp" data-up="logo"></label>${D.logo?'<button class="sbtn" data-logodel="1">Убрать</button>':''}</div>
+   <div class="sect">Фото сервиса (до 8)</div>
+   ${photos.length?`<div class="phs">${photos.map((p,i)=>`<div class="ph"><img src="${esc(p)}" alt=""><div><span>${i?`<button data-phmv="${i}" data-dir="-1" aria-label="Левее">←</button>`:''}${i<photos.length-1?`<button data-phmv="${i}" data-dir="1" aria-label="Правее">→</button>`:''}</span><button data-phdel="${i}" aria-label="Удалить фото">×</button></div></div>`).join('')}</div>`:'<p class="note" style="font-size:14px">Бокс, подъёмник, мастер за работой — клиенты больше доверяют сервису с фото.</p>'}
+   ${photos.length<8?'<label class="upl">+ Добавить фото<input type="file" accept="image/png,image/jpeg,image/webp" multiple data-up="photo"></label>':''}
+   <div class="sect">О сервисе</div>
    <label class="fl">Название сервиса<input class="inp" data-i="name" value="${esc(D.info.name)}" maxlength="80"></label>
+   <label class="fl">Несколько слов о себе (необязательно)<textarea class="inp" data-i="about" rows="4" maxlength="600" placeholder="Например: Работаю с 2010 года. Ремонт ходовой, ТО, диагностика. Запчасти можно свои." style="resize:vertical">${esc(D.info.about||'')}</textarea></label>
    <label class="fl">Город<input class="inp" data-i="city" value="${esc(D.info.city)}" maxlength="40"></label>
    <label class="fl">Адрес (улица, дом, бокс)<input class="inp" data-i="addr" value="${esc(D.info.addr)}" maxlength="120"></label>
-   <label class="fl">Ссылка на ваш сервис в 2ГИС (необязательно)<input class="inp" data-i="map" value="${esc(D.info.map)}" placeholder="https://2gis.ru/… — из кнопки «Поделиться» в 2ГИС" maxlength="300"></label>
-   <p class="note" style="font-size:14px">По адресу на сайте клиент одним нажатием откроет 2ГИС${okMap(D.info.map)?', сразу на карточке вашего сервиса':''}. <a href="${esc(mapUrl())}" target="_blank" rel="noopener" style="color:#a9bcff">Проверить →</a>${D.info.map&&!okMap(D.info.map)?'<br><span style="color:#ff8a7a">Это не ссылка 2ГИС, поэтому используется поиск по адресу.</span>':''}</p>
+   <label class="fl">Ссылка на ваш сервис в 2ГИС (необязательно)<input class="inp" data-i="map" value="${esc(D.info.map||'')}" placeholder="https://2gis.ru/… — из кнопки «Поделиться» в 2ГИС" maxlength="300"></label>
+   <p class="note" style="font-size:14px">По адресу на сайте клиент одним нажатием откроет 2ГИС${okMap(D.info.map)?', сразу на карточке вашего сервиса':''}. <a href="${esc(mapUrl())}" target="_blank" rel="noopener" style="color:var(--acc-txt)">Проверить →</a></p>
    <label class="fl">Телефон для клиентов<input class="inp" data-i="phone" type="tel" value="${esc(D.info.phone)}" maxlength="30"></label>
-   <p class="note" style="font-size:14px">Часы работы и выходные настраиваются во вкладке «Расписание».</p>
-   ${installBox()}
    <div class="box"><b>Ссылка на сайт для клиентов</b><p class="note" style="margin:4px 0 10px;font-size:14px">Поставьте её в профиль на Яндекс Картах и 2ГИС, в мессенджеры и на табличку у бокса.</p>
     <div class="linkrow"><code>${esc(u)}</code><button class="ghost" data-copy="1">Копировать</button></div></div>
-   <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="ghost" data-out="1">Выйти</button>${D.samples?'<button class="ghost" data-nosamples="1">Убрать примеры</button>':''}${DEMO?'<button class="ghost" data-wipe="1">Сбросить демо</button>':''}</div>
+  </div>`}
+
+// ----- Настройки: уведомления, приложение, безопасность -----
+function N(){if(SERVER)return D.notify||{push:0,tg:{},max:{},sms:{},email:{},wa:true,remind:true};const n=D.ntf;
+  return {push:0,tg:{on:n.tg,user:'privod_zapis_bot',owner:n.tg,link:''},max:{on:n.max,user:'privod_bot',owner:n.max,link:''},
+    sms:{on:n.sms,provider:'smsru',client:n.sms,owner:n.smsOwner,sender:'',login:''},email:{to:n.email||''},wa:n.wa,remind:n.remind}}
+const b64u8=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);const r=atob(s);return Uint8Array.from(r,c=>c.charCodeAt(0))};
+async function checkPush(){let v='na';try{if('serviceWorker' in navigator&&'PushManager' in window){const reg=await navigator.serviceWorker.getRegistration();const s=reg&&await reg.pushManager.getSubscription();v=s?'on':'off'}}catch(e){}
+  if(os.push!==v){os.push=v;if(os.tab==='set'&&authed())renderOwner()}}
+async function pushOn(){if(DEMO){toast('В рабочей версии уведомление о заявке придёт на телефон мастера, как сообщение');return}
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)){toast(isIOS()?'На iPhone сначала установите кабинет на экран «Домой» и откройте его с иконки':'Этот браузер не поддерживает уведомления. Откройте кабинет в Chrome');return}
+  try{const p=await Notification.requestPermission();if(p!=='granted'){toast('Уведомления запрещены. Разрешите их в настройках браузера для этого сайта');return}
+    const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u8(N().vapid||'')});
+    os.push='on';await act('push_sub',{endpoint:sub.endpoint})}catch(e){toast('Не получилось включить: '+(e.message||e))}}
+async function pushOff(){try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub){await act('push_unsub',{endpoint:sub.endpoint});await sub.unsubscribe()}}catch(e){}os.push='off';renderOwner()}
+function nbox(icon,title,status,on,body){return `<div class="box nbox"><div class="top"><span class="ni">${icon}</span><div><b>${title}</b><small>${status}</small></div>${on?'<span class="tag g st">Работает</span>':''}</div>${body}</div>`}
+function pushBox(){const n=N();const st=os.push;
+  const body=st==='on'?`<div class="row"><button class="ghost" data-pushtest="1">Проверить</button><button class="sbtn" data-pushoff="1">Выключить на этом устройстве</button></div>`
+    :`<button class="main b" data-pushon="1">Включить на этом телефоне</button>${isIOS()&&!isStandalone()?'<p class="note" style="font-size:14px">На iPhone: сначала установите кабинет на экран «Домой» (ниже), откройте его с иконки и нажмите эту кнопку там.</p>':''}`;
+  return nbox(IC.bell,'Уведомления приложения',(st==='on'?'Включены на этом устройстве':'Пришлёт уведомление, как сообщение')+(SERVER&&n.push?' · устройств: '+n.push:''),st==='on',body)}
+function botBox(k){const n=N()[k]||{};const name=k==='tg'?'Telegram':'MAX';
+  let body;
+  if(!n.on)body=`<ol>${k==='tg'?'<li>Откройте в Telegram <b>@BotFather</b> и отправьте <b>/newbot</b>.</li><li>Придумайте имя и адрес бота (адрес должен заканчиваться на «bot»).</li><li>BotFather пришлёт токен — длинную строку с двоеточием. Скопируйте и вставьте сюда.</li>'
+    :'<li>Зайдите на <b>business.max.ru</b> → «Чат-боты» → создайте бота (нужна проверка ИП или организации).</li><li>В разделе «Интеграция» получите токен.</li><li>Скопируйте токен и вставьте сюда.</li>'}</ol>
+    <div class="row"><input class="inp" id="tok_${k}" placeholder="Токен бота" autocomplete="off" spellcheck="false"><button class="ghost" data-bot="${k}">Подключить</button></div>`;
+  else if(!n.owner)body=`<p class="note" style="font-size:14.5px">Бот @${esc(n.user)} подключён. Остался один шаг: откройте его и нажмите «Старт» — так бот узнает, куда присылать заявки.</p>
+    <div class="row">${n.link?`<a class="main b" href="${esc(n.link)}" target="_blank" rel="noopener" style="flex:1 1 220px">Получать заявки в ${name}</a>`:''}<button class="ghost" data-refresh="1">Я нажал «Старт»</button></div><button class="sbtn" data-botoff="${k}" style="justify-self:start">Отключить бота</button>`;
+  else body=`<p class="note" style="font-size:14.5px">Заявки приходят вам в ${name} с кнопками «Подтвердить», «Другое время», «Отклонить». Клиенты могут выбрать ${name}, чтобы получать ответы.</p>
+    <div class="row"><button class="ghost" data-bottest="${k}">Проверить</button><button class="sbtn" data-botunlink="${k}">Не присылать мне заявки</button><button class="sbtn" data-botoff="${k}">Отключить бота</button></div>`;
+  return nbox(CHI[k],name,n.on?'Бот @'+esc(n.user||'')+(n.owner?' · заявки приходят вам':' · нужно нажать «Старт»'):k==='tg'?'Бесплатно. Заявки с кнопками, ответы клиентам':'Бесплатно. Нужна проверка ИП в MAX',n.on&&n.owner,body)}
+function smsBox(){const s=N().sms||{};
+  const body=`<p class="note" style="font-size:14px">Зарегистрируйтесь на <b>sms.ru</b> или <b>smsc.ru</b> и пополните баланс (одно SMS ≈ 3–6 ₽). Ключ: SMS.ru → «Программистам» → api_id; SMSC → «Настройки» → пароль API.</p>
+   <div class="g2"><label class="fl">Сервис<select class="inp" id="smsProv"><option value="smsru"${s.provider!=='smsc'?' selected':''}>SMS.ru</option><option value="smsc"${s.provider==='smsc'?' selected':''}>SMSC.ru</option></select></label>
+   <label class="fl">Логин (только для SMSC)<input class="inp" id="smsLogin" value="${esc(s.login||'')}" autocomplete="off"></label></div>
+   <label class="fl">Ключ API<input class="inp" id="smsKey" type="password" autocomplete="off" placeholder="${s.on?'сохранён — оставьте пустым, чтобы не менять':'вставьте ключ'}"></label>
+   <label class="fl">Имя отправителя (необязательно, нужно согласовать в сервисе)<input class="inp" id="smsSender" value="${esc(s.sender||'')}" maxlength="11"></label>
+   <label class="mi"><input type="checkbox" id="smsClient"${s.client||!s.on?' checked':''}><span>Отправлять клиентам ответ и напоминание (если клиент выбрал SMS или не открыл бота)</span></label>
+   <label class="mi"><input type="checkbox" id="smsOwner"${s.owner?' checked':''}><span>Присылать мне SMS о каждой новой заявке</span></label>
+   <div class="row"><button class="ghost" data-smssave="1">Сохранить</button>${s.on?'<button class="ghost" data-smstest="1">Отправить проверку себе</button><button class="sbtn" data-smsoff="1">Отключить SMS</button>':''}</div>`;
+  return nbox(CHI.sms,'SMS',s.on?(s.client?'Клиентам — да':'Клиентам — нет')+' · мне — '+(s.owner?'да':'нет'):'Платно, через SMS.ru или SMSC',s.on,body)}
+function mailBox(){const e=N().email||{};
+  return nbox(IC.mail,'Почта',e.to?'Заявки приходят на '+esc(e.to):'Копия каждой заявки на почту',!!e.to,
+   `<div class="row"><input class="inp" id="mailTo" type="email" value="${esc(e.to||'')}" placeholder="mail@example.ru" autocomplete="email"><button class="ghost" data-mailsave="1">Сохранить</button>${e.to?'<button class="sbtn" data-mailtest="1">Проверить</button>':''}</div>
+   <p class="note" style="font-size:13.5px">Письма с сайта иногда попадают в «Спам» — проверьте эту папку и отметьте «Не спам».</p>`)}
+function pSet(){const n=N();if(os.push===null)checkPush();
+  return `<div class="ptitle"><h2>Настройки</h2></div><div class="form">
+  <div class="sect">Уведомления о новых заявках</div>
+  <p class="note" style="font-size:14.5px;margin-top:-4px">Включите хотя бы один способ. Можно несколько сразу.</p>
+  ${pushBox()}${botBox('tg')}${botBox('max')}${smsBox()}${mailBox()}
+  <div class="sect">Ответы клиентам</div>
+  <div class="box nbox"><p class="note" style="font-size:14.5px">Клиент сам выбирает, куда прислать ответ. Когда вы нажимаете «Подтвердить», сайт отправит ему сообщение в Telegram или MAX, а если не получилось — SMS. Для WhatsApp и звонка в заявке будет готовая кнопка.</p>
+   <label class="tgl"><span>WhatsApp<small>Предлагать клиентам. Пишете вы сами — по кнопке с готовым текстом</small></span><input class="sw" type="checkbox" data-flag="wa"${n.wa?' checked':''}></label>
+   <label class="tgl"><span>Напоминание накануне<small>Днём перед визитом клиенту придёт напоминание (Telegram, MAX или SMS)</small></span><input class="sw" type="checkbox" data-flag="remind"${n.remind?' checked':''}></label></div>
+  <div class="sect">Приложение на телефоне</div>${installBox()}
+  ${SERVER?`<div class="sect">Часовой пояс</div><select class="inp" data-tz="1">${Object.entries(D.timezones||{}).map(([k,v])=>`<option value="${esc(k)}"${k===D.tz?' selected':''}>${esc(v)}</option>`).join('')}</select>`:''}
+  <div class="sect">Безопасность</div>
+  ${SERVER?`<div class="box nbox"><b>Сменить пароль</b><div class="g2"><input class="inp" id="pOld" type="password" placeholder="Текущий пароль" autocomplete="current-password"><input class="inp" id="pNew" type="password" placeholder="Новый, от 8 символов" autocomplete="new-password"></div><button class="ghost" data-pass="1" style="justify-self:start">Сменить пароль</button></div>`:''}
+  <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="ghost" data-out="1">Выйти</button>${SERVER?'<button class="ghost" data-outall="1">Выйти на всех устройствах</button><a class="ghost" href="api.php?a=export" download>Скачать копию данных</a>':''}${DEMO&&D.samples?'<button class="ghost" data-nosamples="1">Убрать примеры</button>':''}${DEMO?'<button class="ghost" data-wipe="1">Сбросить демо</button>':''}</div>
   </div>`}
 
 function renderOwner(){paintInfo();document.title='Кабинет · '+(D.info.name||'Автосервис');
-  if(!D.auth){$('#login').hidden=false;$('#app').hidden=true;renderLogin();return}
+  if(!authed()){$('#login').hidden=false;$('#app').hidden=true;renderLogin();return}
   $('#login').hidden=true;$('#app').hidden=false;
   $('#side').innerHTML=`<div class="brand"><span class="lt">${esc(letter())}</span><div><b>${esc(D.info.name)}</b><small>кабинет мастера</small></div></div>`+navHtml(false)+`<a class="tab site" href="./" target="_blank" rel="noopener">${IC.site}<span>Сайт для клиентов</span></a>`;
   $('#bnav').innerHTML=navHtml(true);
-  $('#oc').innerHTML=({req:pReq,sch:pSch,pr:pPr,me:pMe})[os.tab]()}
+  $('#oc').innerHTML=({req:pReq,sch:pSch,pr:pPr,web:pWeb,set:pSet})[os.tab]()}
+
+// уменьшаем картинку в браузере (для демо, где всё хранится в браузере)
+function shrink(file,max,type){return new Promise((ok,no)=>{const u=URL.createObjectURL(file);const im=new Image();
+  im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL(type,.8))};
+  im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('Не удалось прочитать картинку'))};im.src=u})}
+async function upload(kind,files){
+  for(const f of files){
+    if(DEMO){try{const url=await shrink(f,kind==='logo'?320:900,kind==='logo'?'image/png':'image/jpeg');
+        if(kind==='logo')D.logo=url;else{if(D.photos.length>=8){toast('Можно до 8 фото');break}D.photos.push(url)}save()}catch(e){toast(e.message)}continue}
+    if(f.size>12*1024*1024){toast('Файл больше 12 МБ: '+f.name);continue}
+    const fd=new FormData();fd.append('kind',kind);fd.append('file',f);toast('Загружаем…');
+    try{const j=await api('upload',fd,true);D=j.state}catch(e){if(e.code===401){loggedOut('Войдите снова');return}toast(e.message);break}}
+  renderOwner();toast(kind==='logo'?'Логотип на сайте':'Фото на сайте')}
+
+let pollT=null;
+async function poll(){if(!SERVER||!authed()||document.hidden||busy)return;
+  const a=document.activeElement;if(os.add!==null||os.edit!==null||(a&&a.matches('input,textarea,select')))return;
+  try{const before=newCount();const j=await api('state');D=j.state;renderOwner();if(newCount()>before)toast('Новая заявка!')}catch(e){if(e.code===401)loggedOut()}}
 
 function initOwner(){
   const L=$('#login');
-  L.addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;const a=b.dataset.l;
-    if(a==='code'){os.step='code';renderLogin()}else if(a==='phone'){os.step='phone';renderLogin()}
-    else if(a==='in'){if($('#lcode').value.trim()==='1234'){D.auth=true;save();os.step='phone';renderOwner()}else{$('#lerr').textContent='Неверный код'+(DEMO?'. В демо код 1234':'')}}});
-  L.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='lcode'){e.preventDefault();$('[data-l=in]').click()}});
+  if(SERVER&&BOOT.setup===false)os.lstep='setup';
+  L.addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b)loginAct(b.dataset.l)});
+  L.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();const b=L.querySelector('.main[data-l]');if(b)b.click()}});
 
   const app=$('#app');
   app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
     if(ds.tab){os.tab=ds.tab;os.add=null;os.edit=null;renderOwner();window.scrollTo(0,0);return}
     if(ds.f){os.filter=ds.f;renderOwner();return}
-    if(ds.hide){D.hideInstall=true;save();renderOwner();toast('Установить приложение можно позже во вкладке «Профиль»');return}
+    if(ds.hide){D.hideInstall=true;if(DEMO)save();renderOwner();toast('Установить приложение можно позже во вкладке «Настройки»');return}
     if(ds.install){if(!installEvt)return;installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;renderOwner()});return}
-    if(ds.a){const r=D.reqs.find(x=>x.id===b.closest('.rq').dataset.id);if(!r)return;
-      if(ds.a==='ok'){r.status='ok';toast('Подтверждено. Напишите клиенту: текст уже готов')}
-      else if(ds.a==='mv'){r.status='mv';toast('Напишите клиенту и предложите другое время')}
-      else if(ds.a==='cancel'){r.status='cancel';toast('Запись отменена, время освободилось')}
-      save();renderOwner();return}
+    if(ds.a){const id=b.closest('.rq').dataset.id;const r=(D.reqs||[]).find(x=>String(x.id)===id);if(!r)return;const s=ds.a;
+      if(s==='cancel'&&r.status!=='new'&&!confirm('Отменить запись? Клиент получит сообщение, время освободится.'))return;
+      act('set_status',{id:r.id,status:s},()=>{r.status=s;r.notified=demoNotified(r,s);return statusMsg(r.notified,s)});return}
     // расписание
     if(ds.set){os.set=ds.set==='1';renderOwner();return}
-    if(ds.wd){const i=+ds.wd;const w=D.work;w.days=w.days.includes(i)?w.days.filter(x=>x!==i):[...w.days,i];save();renderOwner();toast('Сохранено. На сайте уже новое расписание');return}
+    if(ds.wd){const i=+ds.wd;const w=D.work;const days=w.days.includes(i)?w.days.filter(x=>x!==i):[...w.days,i];
+      act('work',{...w,days},()=>{if(!days.length)fail('Отметьте хотя бы один рабочий день');w.days=days},'Сохранено. На сайте уже новое расписание');return}
     if(ds.day){os.day=ds.day;os.add=null;renderOwner();return}
-    if(ds.off){const k=os.day;if(D.dayoff.includes(k)){D.dayoff=D.dayoff.filter(x=>x!==k);toast('День снова рабочий')}
-      else{D.dayoff.push(k);const has=D.reqs.some(r=>r.dk===k&&r.status!=='cancel');toast(has?'Выходной. В этот день есть записи, предупредите клиентов':'Выходной. Клиенты не смогут записаться на этот день')}
-      save();renderOwner();return}
-    if(ds.close){(D.blocked[os.day]=D.blocked[os.day]||[]).push(+ds.close);save();renderOwner();toast('Время закрыто для записи');return}
-    if(ds.open){D.blocked[os.day]=(D.blocked[os.day]||[]).filter(h=>h!==+ds.open);save();renderOwner();toast('Время снова доступно клиентам');return}
+    if(ds.off){const k=os.day;const wasOff=D.dayoff.includes(k);const has=(D.reqs||[]).some(r=>r.dk===k&&r.status!=='cancel'&&r.status!=='mv');
+      act('dayoff',{dk:k},()=>{if(wasOff)D.dayoff=D.dayoff.filter(x=>x!==k);else D.dayoff.push(k)}).then(ok=>{if(ok&&!wasOff)toast(has?'Выходной. В этот день есть записи — предупредите клиентов':'Выходной. Клиенты не смогут записаться на этот день')});return}
+    if(ds.close){const h=+ds.close;act('block',{dk:os.day,h},()=>{(D.blocked[os.day]=D.blocked[os.day]||[]).push(h)},'Время закрыто для записи');return}
+    if(ds.open){const h=+ds.open;act('block',{dk:os.day,h},()=>{D.blocked[os.day]=(D.blocked[os.day]||[]).filter(x=>x!==h)},'Время снова доступно клиентам');return}
     if(ds.add){os.add=+ds.add;renderOwner();const f=$('#mWhat');if(f)f.focus();return}
     if(ds.mcancel){os.add=null;renderOwner();return}
     if(ds.madd){const h=+ds.madd;const what=$('#mWhat').value.trim();if(!what){$('#mWhat').focus();toast('Напишите машину и работу');return}
-      D.reqs.unshift({id:'m'+Date.now(),kind:'manual',dk:os.day,h,len:+$('#mLen').value||1,car:what,what:'',price:'',name:$('#mName').value.trim(),phone:$('#mPhone').value.trim(),status:'ok',ts:Date.now()});
-      os.add=null;save();renderOwner();toast('Записано. На сайте это время уже занято');return}
+      const p={dk:os.day,h,len:+$('#mLen').value||1,car:what,what:'',name:$('#mName').value.trim(),phone:$('#mPhone').value.trim()};os.add=null;
+      act('manual_add',p,()=>{D.reqs.unshift({id:'m'+Date.now(),kind:'manual',...p,price:'',status:'ok',channel:'call',notified:'',ts:Date.now()})},'Записано. На сайте это время уже занято');return}
     // цены
     if(ds.edit){os.edit=ds.edit;renderOwner();return}
     if(ds.newsvc){os.edit='new';renderOwner();const f=document.querySelector('.svcf [data-ff=n]');if(f){f.focus();f.scrollIntoView({block:'center'})}return}
@@ -361,30 +600,65 @@ function initOwner(){
     if(ds.svsave){const f=b.closest('.svcf');const g=n=>f.querySelector(`[data-ff=${n}]`);
       const n=g('n').value.trim();if(!n){g('n').focus();toast('Напишите название работы');return}
       let p0=num(g('p0').value),p1=num(g('p1').value);if(p1<p0)[p0,p1]=[p1,p0];
-      const v={n,l:num(g('l').value),p:[p0,p1],h:+g('h').value||1,pop:g('pop').checked};
-      if(f.dataset.sid==='new')D.svc.push({id:'c'+Date.now(),on:true,...v});else Object.assign(D.svc.find(s=>s.id===f.dataset.sid)||{},v);
-      os.edit=null;save();renderOwner();toast('Сохранено. На сайте уже новая цена');return}
+      const v={n,l:num(g('l').value),p:[p0,p1],h:+g('h').value||1,pop:g('pop').checked};const sid=f.dataset.sid;os.edit=null;
+      act('svc_save',{id:sid==='new'?'':sid,n:v.n,l:v.l,p0,p1,h:v.h,pop:v.pop},()=>{if(sid==='new')D.svc.push({id:'c'+Date.now(),on:true,...v});else Object.assign(D.svc.find(s=>s.id===sid)||{},v)},'Сохранено. На сайте уже новая цена');return}
     if(ds.svdel){const f=b.closest('.svcf');const s=D.svc.find(x=>x.id===f.dataset.sid);if(!s)return;
-      if(!confirm('Удалить «'+s.n+'» из прайса?'))return;D.svc=D.svc.filter(x=>x!==s);os.edit=null;save();renderOwner();toast('Работа удалена');return}
-    if(ds.reset){if(!confirm('Вернуть стандартный прайс? Ваши цены и добавленные работы пропадут.'))return;D.svc=DEF_SVC.map(s=>({...s,p:[...s.p]}));D.diag=800;os.edit=null;save();renderOwner();toast('Прайс вернулся к исходному');return}
-    // профиль
+      if(!confirm('Удалить «'+s.n+'» из прайса?'))return;os.edit=null;act('svc_delete',{id:s.id},()=>{D.svc=D.svc.filter(x=>x!==s)},'Работа удалена');return}
+    if(ds.reset){if(!confirm('Вернуть стандартный прайс? Ваши цены и добавленные работы пропадут.'))return;os.edit=null;
+      act('svc_reset',{},()=>{D.svc=DEF_SVC()},'Прайс вернулся к исходному');return}
+    // сайт
+    if(ds.th){act('theme',{id:ds.th,accent:''},()=>{D.theme={id:ds.th,accent:''}},'Тема сайта изменена');return}
+    if(ds.acc!==undefined){const t=D.theme||{id:'night'};act('theme',{id:t.id,accent:ds.acc},()=>{D.theme={id:t.id,accent:ds.acc}},'Цвет сохранён');return}
+    if(ds.logodel){act('logo_delete',{},()=>{D.logo=null},'Логотип убран');return}
+    if(ds.phdel){const i=+ds.phdel;const p=D.photos[i];if(!confirm('Удалить фото с сайта?'))return;act('photo_delete',{f:String(p).split('/').pop()},()=>{D.photos.splice(i,1)},'Фото удалено');return}
+    if(ds.phmv){const i=+ds.phmv,d=+ds.dir;const p=D.photos[i];act('photo_move',{f:String(p).split('/').pop(),dir:d},()=>{const j=i+d;[D.photos[i],D.photos[j]]=[D.photos[j],D.photos[i]];return null});return}
     if(ds.copy){const u=clientUrl();try{navigator.clipboard.writeText(u).then(()=>toast('Ссылка скопирована'),()=>toast('Скопируйте ссылку вручную'))}catch(x){toast('Скопируйте ссылку вручную')}return}
-    if(ds.out){D.auth=false;save();renderOwner();return}
+    // уведомления
+    if(ds.pushon){pushOn();return}
+    if(ds.pushoff){pushOff();return}
+    if(ds.pushtest){act('push_test',{},()=>'В демо не отправляется');return}
+    if(ds.bot){const k=ds.bot;const tok=($('#tok_'+k)||{}).value||'';if(!tok.trim()&&SERVER){toast('Вставьте токен бота');return}
+      act(k==='tg'?'notify_tg':'notify_max',{token:tok.trim()},()=>{D.ntf[k]=true;return 'Бот подключён (демо). В рабочей версии нажмите «Получать заявки» и «Старт» в боте'});return}
+    if(ds.botoff){const k=ds.botoff;if(!confirm('Отключить бота? Заявки и ответы клиентам через него перестанут приходить.'))return;act(k==='tg'?'notify_tg':'notify_max',{token:''},()=>{D.ntf[k]=false},'Бот отключён');return}
+    if(ds.botunlink){act('bot_unlink',{bot:ds.botunlink},()=>{D.ntf[ds.botunlink]=false},'Бот больше не присылает вам заявки');return}
+    if(ds.bottest){act('bot_test',{bot:ds.bottest},()=>'В демо не отправляется');return}
+    if(ds.refresh){if(DEMO)return;act('state',null,null,'Обновлено').then(()=>{const n=N();if(!n.tg.owner&&!n.max.owner)toast('Бот пока не получил «Старт». Откройте его по кнопке и нажмите «Старт»')});return}
+    if(ds.smssave){const p={provider:$('#smsProv').value,key:$('#smsKey').value.trim(),login:$('#smsLogin').value.trim(),sender:$('#smsSender').value.trim(),client:$('#smsClient').checked,owner:$('#smsOwner').checked};
+      if(SERVER&&!N().sms.on&&!p.key){toast('Вставьте ключ API');return}
+      act('sms',p,()=>{D.ntf.sms=true;D.ntf.smsOwner=p.owner;return 'Сохранено (демо)'});return}
+    if(ds.smstest){act('sms_test',{},()=>'В демо SMS не отправляются');return}
+    if(ds.smsoff){if(!confirm('Отключить SMS?'))return;act('sms',{clear:1},()=>{D.ntf.sms=false;D.ntf.smsOwner=false},'SMS выключены');return}
+    if(ds.mailsave){const to=$('#mailTo').value.trim();act('email',{to},()=>{if(to&&!/^\S+@\S+\.\S+$/.test(to))fail('Проверьте адрес почты');D.ntf.email=to});return}
+    if(ds.mailtest){act('email_test',{},()=>'В демо письма не отправляются');return}
+    // безопасность
+    if(ds.pass){act('password',{old:$('#pOld').value,new:$('#pNew').value});return}
+    if(ds.out){if(DEMO){D.auth=false;save();renderOwner();return}api('logout',{}).catch(()=>{}).finally(()=>loggedOut());return}
+    if(ds.outall){if(!confirm('Выйти на всех телефонах и компьютерах?'))return;api('logout_all',{}).catch(()=>{}).finally(()=>loggedOut());return}
     if(ds.nosamples){D.samples=false;D.reqs=D.reqs.filter(r=>!r.sample);save();renderOwner();toast('Примеры убраны');return}
     if(ds.wipe){if(!confirm('Сбросить все демо-данные?'))return;D=defaults();D.auth=true;save();Object.assign(os,{tab:'req',filter:'new',day:null,add:null,edit:null,set:false});renderOwner();toast('Демо-данные сброшены');return}
   });
   app.addEventListener('change',e=>{const t=e.target;
-    if(t.dataset.diag){D.diag=num(t.value,D.diag);save();toast('Цена диагностики сохранена')}
-    else if(t.dataset.on){const s=D.svc.find(x=>x.id===t.dataset.on);if(s){s.on=t.checked;save();toast(t.checked?'Работа снова на сайте':'Работа скрыта с сайта')}}
-    else if(t.dataset.wf){const w=D.work;w[t.dataset.wf]=+t.value;if(w.to<=w.from)w.to=Math.min(24,w.from+1);save();renderOwner();toast('Сохранено. На сайте уже новое расписание')}
-    else if(t.dataset.i){D.info[t.dataset.i]=t.value.trim();save();renderOwner();toast('Сохранено')}});
-  renderOwner();
+    if(t.dataset.diag){const v=num(t.value,D.diag);act('diag',{price:v},()=>{D.diag=v},'Цена диагностики сохранена')}
+    else if(t.dataset.on){const s=D.svc.find(x=>x.id===t.dataset.on);if(s){const on=t.checked;act('svc_toggle',{id:s.id},()=>{s.on=on},on?'Работа снова на сайте':'Работа скрыта с сайта')}}
+    else if(t.dataset.wf){const w={...D.work,[t.dataset.wf]:+t.value};if(w.to<=w.from)w.to=Math.min(24,w.from+1);act('work',w,()=>{Object.assign(D.work,w)},'Сохранено. На сайте уже новое расписание')}
+    else if(t.dataset.i){const k=t.dataset.i,v=t.value.trim();const info={...D.info,[k]:v};
+      act('info',info,()=>{if(k==='map'&&v&&!okMap(v))fail('Это не ссылка 2ГИС. Скопируйте её в 2ГИС через «Поделиться»');if((k==='name'||k==='phone')&&!v)fail('Название и телефон обязательны');D.info[k]=v},'Сохранено')}
+    else if(t.dataset.accpick){const c=t.value;const th=D.theme||{id:'night'};act('theme',{id:th.id,accent:c},()=>{D.theme={id:th.id,accent:c}},'Цвет сохранён')}
+    else if(t.dataset.up){const files=[...t.files];t.value='';if(files.length)upload(t.dataset.up,t.dataset.up==='logo'?files.slice(0,1):files)}
+    else if(t.dataset.flag){const n=N();const p={wa:n.wa,remind:n.remind,[t.dataset.flag]:t.checked};act('flags',p,()=>{D.ntf.wa=p.wa;D.ntf.remind=p.remind})}
+    else if(t.dataset.tz){act('tz',{tz:t.value},null,'Часовой пояс сохранён')}
+  });
+  if(SERVER){
+    if(BOOT.setup===false){renderOwner()}
+    else{renderOwner();api('state').then(j=>{D=j.state;renderOwner()}).catch(()=>{})}
+    pollT=setInterval(poll,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+  }else renderOwner();
 }
 
 // ---------- запуск ----------
 if(MODE==='owner')initOwner();else initClient();
-if(MODE==='owner'&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-// если сайт и кабинет открыты в соседних вкладках, они обновляют друг друга
-window.addEventListener('storage',e=>{if(e.key!==KEY)return;D=load();
+if(MODE==='owner'&&'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='refresh')poll()})}
+// демо: если сайт и кабинет открыты в соседних вкладках, они обновляют друг друга
+if(DEMO)window.addEventListener('storage',e=>{if(e.key!==KEY)return;D=load();
   if(MODE==='owner'){if(os.add===null&&os.edit===null)renderOwner()}else if(st.scr!=='time'&&st.scr!=='done')renderClient()});
 })();
