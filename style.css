@@ -363,3 +363,10 @@ a.cbtn:hover{border-color:var(--acc)}
 .cta.rv{opacity:0;transform:translateY(26px) scale(.98);transition:opacity .7s,transform .7s cubic-bezier(.2,.7,.2,1)}.cta.rv>*{opacity:1;transform:none}
 .cta.rv.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.ok svg path{stroke-dashoffset:0}.rv>*,.cta.rv{opacity:1!important;transform:none!important}}
+/* действия с записью в расписании */
+.sr.bk.open{border-bottom-color:transparent}
+.sr.bk .sbtn.p{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
+.sr.bkp{background:var(--acc-soft);align-items:start;animation:up .25s both}
+.bkinfo{display:grid;gap:4px;font-size:14.5px}
+.bkinfo .k{color:var(--dim)}
+@media(max-width:520px){.sr.bkp{grid-template-columns:0 minmax(0,1fr);gap:0}.sr.bkp>span:first-child{display:none}.sr.bkp .addform{grid-column:1/-1}}

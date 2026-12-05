@@ -64,6 +64,11 @@ function defaults(){
 function load(){try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);if(o&&o.v===4&&o.info&&Array.isArray(o.reqs)&&Array.isArray(o.svc)&&o.work)return o}}catch(e){}return defaults()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('В браузере закончилось место для демо-данных. Удалите часть фото.')}}
 let D=SERVER?(BOOT.state||{}):load();
+function seedPhone(){if(!D.samples||D.phMade)return;const NM=['Олег','Марина','Игорь','Виктор','Анна','Дмитрий','Елена'];let j=0;
+  for(const d of upcoming(D.work)){const k=dk(d);for(const h of phList(k)){if(D.reqs.some(r=>r.dk===k&&r.status!=='cancel'&&r.status!=='mv'&&h>=r.h&&h<r.h+(r.len||1)))continue;
+    D.reqs.push({id:'p'+k+'-'+h,token:'p'+k+'-'+h,kind:'manual',dk:k,h,len:1,car:PHCARS[(j+d.getDate())%PHCARS.length],what:'',price:'',name:NM[j%NM.length],
+      phone:'+7 9'+String(10+j*7%89).padStart(2,'0')+' '+String(200+j*37%700)+'-'+String(10+j*13%89).padStart(2,'0')+'-'+String(20+j*29%79).padStart(2,'0'),status:'ok',channel:'call',notified:'',sample:1,ts:Date.now()});j++}}
+  D.phMade=true;save()}
 // Персональное демо: ?name=Название&city=Город&addr=Адрес&phone=Телефон&theme=light подставляется в сайт
 if(DEMO)(function fromUrl(){const K4=['name','city','addr','phone'];try{const q=new URLSearchParams(location.search);if(![...q.keys()].some(k=>K4.includes(k)||k==='theme'))return;
   if(D.fromUrl===location.search)return;K4.forEach(k=>{const v=(q.get(k)||'').trim();if(v)D.info[k]=v.slice(0,80)});
@@ -105,11 +110,12 @@ function paintInfo(){applyTheme();
 const hrs=()=>{const a=[];for(let h=D.work.from;h<D.work.to;h++)a.push(h);return a};
 const clientDays=()=>upcoming(D.work).filter(d=>!D.dayoff.includes(dk(d)));
 // в демо часть часов «занята по телефону», чтобы расписание выглядело живым
-function phList(k){if(!DEMO||!D.samples)return [];const d=parseDk(k);if((d-tomorrow())/864e5>6)return [];let s=d.getDate()*97+d.getMonth()*31+11;return hrs().filter(()=>{s=s*16807%2147483647;return s/2147483647<.3})}
+function phList(k){if(!DEMO||!D.samples||D.phMade)return [];const d=parseDk(k);if((d-tomorrow())/864e5>6)return [];let s=d.getDate()*97+d.getMonth()*31+11;return hrs().filter(()=>{s=s*16807%2147483647;return s/2147483647<.3})}
 function taken(k,h){if(phList(k).includes(h))return 'ph';if(((D.blocked||{})[k]||[]).includes(h))return 'cl';
   if(Array.isArray(D.reqs))return D.reqs.find(r=>r.dk===k&&r.status!=='cancel'&&r.status!=='mv'&&h>=r.h&&h<r.h+(r.len||1))||null;
   return ((D.busy||{})[k]||[]).includes(h)?'bz':null}
 
+if(DEMO)seedPhone();
 // ---------- цены ----------
 const live=()=>D.svc.filter(s=>s.on);
 const st={scr:'car',mode:'list',brand:BR.Kia?'Kia':Object.keys(BR)[0],model:'Rio',year:2014,sel:new Set(['oil','pads']),more:false,sym:new Set(),desc:'',day:null,slot:null,name:'',phone:'',ch:null,err:'',busy:false,z:null,zb:null};
@@ -329,7 +335,7 @@ function initClient(){
 // =====================================================================
 // КАБИНЕТ МАСТЕРА
 // =====================================================================
-const os={tab:'req',filter:'new',day:null,lstep:'login',set:false,add:null,edit:null,push:null,sent:null,resetFile:false};
+const os={tab:'req',filter:'new',day:null,lstep:'login',set:false,add:null,edit:null,bk:null,bkm:null,mvDay:null,push:null,sent:null,resetFile:false};
 const IC={
  req:SVG('<path d="M4 5h16v11H8l-4 4z"/>',22),
  sch:SVG('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',22),
@@ -412,7 +418,7 @@ function installBody(){
   return `<b>Добавьте кабинет на экран телефона</b><p>Откройте эту страницу в Chrome или Яндекс Браузере → меню ⋮ → «Установить приложение» или «Добавить на главный экран».</p>`}
 function installBox(){if(isStandalone())return `<div class="box"><b>Приложение установлено</b><p class="note" style="margin:4px 0 0;font-size:14px">Кабинет открывается с иконки на экране телефона.</p></div>`;
   return `<div class="box install" style="margin:0"><div>${installBody()}</div></div>`}
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(MODE==='owner'&&authed()&&os.add===null&&os.edit===null)renderOwner()});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(MODE==='owner'&&authed()&&os.add===null&&os.edit===null&&!os.bkm)renderOwner()});
 window.addEventListener('appinstalled',()=>{installEvt=null;if(MODE==='owner'){toast('Готово: кабинет на экране телефона');renderOwner()}});
 
 function navHtml(mobile){const n=newCount();return TABS.map(([k,t])=>`<button class="${mobile?'':'tab'}" data-tab="${k}" ${os.tab===k?'aria-current="page"':''}>${IC[k]}<span>${t}</span>${k==='req'&&n?`<span class="bd">${n}</span>`:''}</button>`).join('')}
@@ -441,7 +447,7 @@ function reqCard(r){const s=ST[r.status]||ST.new;
   ${r.price?`<span><span class="k">Ориентир:</span> ${esc(r.price)}</span>`:''}<span><span class="k">Клиент:</span> ${esc(r.name||'Без имени')} · <span class="nw">${esc(r.phone||'—')}</span>${r.sample?' <span class="k">· пример</span>':''}</span>
   ${chLine(r)}
   ${r.status==='new'?`<div class="acts"><button class="p" data-a="ok">Подтвердить</button><button data-a="mv">Другое время</button>${contactBtns(r)}<button data-a="cancel">Отклонить</button></div>`
-  :r.status!=='cancel'?`<div class="acts">${manualMsg||r.kind==='manual'?waBtn(r):''}${contactBtns(r)}<button data-a="cancel">Отменить запись</button></div>`:''}</div>`}
+  :r.status!=='cancel'?`<div class="acts">${manualMsg||r.kind==='manual'?waBtn(r):''}${contactBtns(r)}${r.status==='ok'?`<button data-goedit="${esc(r.id)}">Перенести / изменить</button>`:''}<button data-a="cancel">Отменить запись</button></div>`:''}</div>`}
 function pReq(){const list=(D.reqs||[]).filter(r=>os.filter==='new'?r.status==='new':os.filter==='ok'?r.status==='ok'||r.status==='mv':true).slice().sort((a,b)=>(a.dk+String(a.h).padStart(2,'0')).localeCompare(b.dk+String(b.h).padStart(2,'0')));
   const n=newCount();const nf=N();const noAlerts=SERVER&&!nf.push&&!nf.tg.owner&&!nf.max.owner&&!nf.sms.owner&&!nf.email.to;
   return `${D.hideInstall||isStandalone()?'':`<div class="install"><img src="icons/icon-192.png" alt="" width="40" height="40" style="border-radius:12px;flex:none"><div>${installBody()}</div><button data-hide="1" aria-label="Скрыть подсказку">×</button></div>`}
@@ -465,12 +471,39 @@ function settingsBox(){const w=D.work;
   <label class="fl">Запись вперёд<select class="inp" data-wf="ahead">${[7,14,21,30,60].map(n=>`<option value="${n}"${n===w.ahead?' selected':''}>${n} дней</option>`).join('')}</select></label></div>
   <p class="note" style="margin-top:12px;font-size:14px">Отдельный выходной или отпуск: выберите день ниже и нажмите «Сделать выходным».</p>
   <button class="ghost" data-set="0">Готово</button></div>`}
+function takenEx(k,h,id){if(((D.blocked||{})[k]||[]).includes(h))return true;
+  return (D.reqs||[]).some(r=>String(r.id)!==String(id)&&r.dk===k&&r.status!=='cancel'&&r.status!=='mv'&&h>=r.h&&h<r.h+(r.len||1))}
+function fitsEx(k,h,len,id){if(h<D.work.from||h+len>D.work.to)return false;for(let i=0;i<len;i++)if(takenEx(k,h+i,id))return false;return true}
 function freeRun(k,h){let n=0;while(h+n<D.work.to&&!taken(k,h+n))n++;return n}
+// панель действий с записью в расписании
+function bkPanel(r){const id=esc(r.id);
+  if(os.bkm==='edit'){const mx=Math.min(8,(r.len||1)+freeAfter(r));
+    return `<div class="sr bkp" data-id="${id}"><span></span><div class="addform">
+    <label class="fl">Машина<input class="inp" id="eCar" value="${esc(r.car)}" maxlength="80"></label>
+    <label class="fl">Работа<input class="inp" id="eWhat" value="${esc(r.what||'')}" maxlength="200" placeholder="Например: замена масла"></label>
+    <div class="g2"><label class="fl">Имя<input class="inp" id="eName" value="${esc(r.name||'')}" maxlength="60"></label><label class="fl">Телефон<input class="inp" id="ePhone" type="tel" value="${esc(r.phone||'')}" maxlength="30"></label></div>
+    <label class="fl">Сколько займёт<select class="inp" id="eLen">${Array.from({length:mx},(_,i)=>`<option value="${i+1}"${i+1===(r.len||1)?' selected':''}>${i+1} ч</option>`).join('')}</select></label>
+    <div class="acts"><button class="p" data-bksave="1">Сохранить</button><button data-bkm="">Отмена</button></div></div></div>`}
+  if(os.bkm==='move'){const days=upcoming(D.work).filter(d=>!D.dayoff.includes(dk(d)));const len=r.len||1;
+    if(!os.mvDay||!days.some(d=>dk(d)===os.mvDay))os.mvDay=r.dk;
+    const hs=hrs().filter(h=>fitsEx(os.mvDay,h,len,r.id));
+    return `<div class="sr bkp" data-id="${id}"><span></span><div class="addform">
+    <b>Перенести запись</b>
+    <div class="g2"><label class="fl">День<select class="inp" id="mvDay">${days.map(d=>`<option value="${dk(d)}"${dk(d)===os.mvDay?' selected':''}>${WD[d.getDay()]}, ${dm(d)}</option>`).join('')}</select></label>
+    <label class="fl">Время<select class="inp" id="mvH">${hs.map(h=>`<option value="${h}"${os.mvDay===r.dk&&h===r.h?' selected':''}>${h}:00</option>`).join('')}</select></label></div>
+    ${hs.length?'':'<p class="note" style="font-size:14px;margin:0">В этот день нет свободного времени на '+len+' ч. Выберите другой день.</p>'}
+    ${r.kind!=='manual'?'<p class="note" style="font-size:14px;margin:0">Клиенту уйдёт сообщение с новым временем.</p>':''}
+    <div class="acts"><button class="p" data-bkmove="1"${hs.length?'':' disabled'}>Перенести</button><button data-bkm="">Отмена</button></div></div></div>`}
+  return `<div class="sr bkp" data-id="${id}"><span></span><div class="addform">
+    <div class="bkinfo"><span><span class="k">Клиент:</span> ${esc(r.name||'Без имени')} · <span class="nw">${esc(r.phone||'—')}</span></span>${r.kind!=='manual'&&r.what?`<span><span class="k">${r.kind==='diag'?'Симптомы':'Работы'}:</span> ${esc(r.what)}</span>`:''}${r.desc?`<span class="k">«${esc(r.desc)}»</span>`:''}${r.price?`<span><span class="k">Ориентир:</span> ${esc(r.price)}</span>`:''}<span><span class="k">Время:</span> ${whenTxt(r.dk,r.h)}, ${r.len||1} ч</span>${chLine(r)}</div>
+    <div class="acts">${r.status==='new'?'<button class="p" data-a="ok">Подтвердить</button><button data-a="mv">Другое время</button>':''}<button data-bkm="move">Перенести</button><button data-bkm="edit">Изменить</button>${(r.channel==='max'&&!N().max.on)||r.kind==='manual'||r.notified==='manual'||r.notified==='fail'?waBtn(r):''}${contactBtns(r)}<button data-a="cancel">Отменить запись</button></div></div></div>`}
+function freeAfter(r){let n=0;const e=r.h+(r.len||1);while(e+n<D.work.to&&!takenEx(r.dk,e+n,r.id))n++;return n}
 function schRow(k,h,j,off){const t=taken(k,h);
   if(t==='ph')return `<div class="sr ph"><span class="h">${h}:00</span><span class="t">${PHCARS[(j+parseDk(k).getDate())%PHCARS.length]}<small>записан по телефону · пример</small></span><span></span></div>`;
   if(t==='cl')return off?'':`<div class="sr cl"><span class="h">${h}:00</span><span class="t" style="color:var(--dim)">Закрыто</span><button class="sbtn" data-open="${h}">Открыть</button></div>`;
-  if(t&&t.id!==undefined){const s=ST[t.status]||ST.new;const lbl=t.kind==='manual'?esc(t.car):esc(t.car.split(',')[0])+' · '+(t.kind==='diag'?'диагностика':esc(t.what.split(';')[0]));
-    return `<div class="sr bk"><span class="h">${h}:00</span><span class="t">${lbl}<small>${esc(t.name||'Клиент')} · ${t.status==='new'?'ждёт подтверждения':s[0].toLowerCase()}${h>t.h?' · продолжение':''}</small></span><span class="tag ${t.status==='new'?'':t.kind==='manual'?'m':s[1]}">${t.status==='new'?'новая':t.kind==='manual'?'вручную':'с сайта'}</span></div>`}
+  if(t&&t.id!==undefined){const s=ST[t.status]||ST.new;const lbl=t.kind==='manual'?esc(t.car)+(t.what?' · '+esc(t.what):''):esc(t.car.split(',')[0])+' · '+(t.kind==='diag'?'диагностика':esc(t.what.split(';')[0]));
+    const first=h===t.h,open=first&&String(os.bk)===String(t.id);
+    return `<div class="sr bk${open?' open':''}"><span class="h">${h}:00</span><span class="t">${lbl}<small>${esc(t.name||'Клиент')} · ${t.status==='new'?'ждёт подтверждения':t.kind==='manual'?'записан вручную':s[0].toLowerCase()}${first?'':' · продолжение'}</small></span>${first?`<button class="sbtn${t.status==='new'?' p':''}" data-bk="${esc(t.id)}" aria-expanded="${open}">${open?'Свернуть':'Действия'}</button>`:'<span></span>'}</div>${open?bkPanel(t):''}`}
   if(off)return '';
   if(os.add===h){const mx=Math.max(1,freeRun(k,h));
     return `<div class="sr"><span class="h">${h}:00</span><div class="addform">
@@ -613,7 +646,7 @@ async function upload(kind,files){
 
 let pollT=null;
 async function poll(){if(!SERVER||!authed()||document.hidden||busy)return;
-  const a=document.activeElement;if(os.add!==null||os.edit!==null||(a&&a.matches('input,textarea,select')))return;
+  const a=document.activeElement;if(os.add!==null||os.edit!==null||os.bkm||(a&&a.matches('input,textarea,select')))return;
   try{const before=newCount();const j=await api('state');D=j.state;renderOwner();if(newCount()>before)toast('Новая заявка!')}catch(e){if(e.code===401)loggedOut()}}
 
 function initOwner(){
@@ -628,19 +661,29 @@ function initOwner(){
     if(ds.f){os.filter=ds.f;renderOwner();return}
     if(ds.hide){D.hideInstall=true;if(DEMO)save();renderOwner();toast('Установить приложение можно позже во вкладке «Настройки»');return}
     if(ds.install){if(!installEvt)return;installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;renderOwner()});return}
-    if(ds.a){const id=b.closest('.rq').dataset.id;const r=(D.reqs||[]).find(x=>String(x.id)===id);if(!r)return;const s=ds.a;
+    if(ds.a){const id=b.closest('[data-id]').dataset.id;const r=(D.reqs||[]).find(x=>String(x.id)===id);if(!r)return;const s=ds.a;
       if(s==='cancel'&&r.status!=='new'&&!confirm('Отменить запись? Клиент получит сообщение, время освободится.'))return;
-      act('set_status',{id:r.id,status:s},()=>{r.status=s;r.notified=demoNotified(r,s);return statusMsg(r.notified,s)});return}
+      if(s!=='ok')os.bk=null;act('set_status',{id:r.id,status:s},()=>{r.status=s;r.notified=demoNotified(r,s);return statusMsg(r.notified,s)});return}
+    if(ds.goedit){const r=(D.reqs||[]).find(x=>String(x.id)===ds.goedit);if(!r)return;os.tab='sch';os.day=r.dk;os.bk=r.id;os.bkm=null;os.add=null;renderOwner();const p=$('.sr.bkp');if(p)p.scrollIntoView({block:'center'});return}
+    if(ds.bk!==undefined){os.bk=String(os.bk)===ds.bk?null:ds.bk;os.bkm=null;os.add=null;renderOwner();return}
+    if(ds.bkm!==undefined){os.bkm=ds.bkm||null;os.mvDay=null;renderOwner();return}
+    if(ds.bksave||ds.bkmove){const id=b.closest('[data-id]').dataset.id;const r=(D.reqs||[]).find(x=>String(x.id)===id);if(!r)return;
+      if(ds.bksave){const p={id:r.id,car:$('#eCar').value.trim(),what:$('#eWhat').value.trim(),name:$('#eName').value.trim(),phone:$('#ePhone').value.trim(),len:+$('#eLen').value||1};
+        if(!p.car){$('#eCar').focus();toast('Напишите машину');return}
+        os.bkm=null;act('edit_booking',p,()=>{if(!fitsEx(r.dk,r.h,p.len,r.id))fail('Не хватает свободного времени');Object.assign(r,{car:p.car,what:p.what,name:p.name,phone:p.phone,len:p.len})},'Запись изменена');return}
+      const k=$('#mvDay').value,h=+$('#mvH').value;if(!k||isNaN(h))return;
+      os.bkm=null;os.day=k;act('move_booking',{id:r.id,dk:k,h},()=>{if(!fitsEx(k,h,r.len||1,r.id))fail('Это время уже занято');r.dk=k;r.h=h;if(r.kind!=='manual'){r.status='ok';r.notified=demoNotified(r,'ok')}
+        return 'Запись перенесена на '+whenTxt(k,h)+(r.kind!=='manual'&&r.notified?'. '+statusMsg(r.notified,'ok').replace(/^Подтверждено\. ?/,''):'')});return}
     // расписание
     if(ds.set){os.set=ds.set==='1';renderOwner();return}
     if(ds.wd){const i=+ds.wd;const w=D.work;const days=w.days.includes(i)?w.days.filter(x=>x!==i):[...w.days,i];
       act('work',{...w,days},()=>{if(!days.length)fail('Отметьте хотя бы один рабочий день');w.days=days},'Сохранено. На сайте уже новое расписание');return}
-    if(ds.day){os.day=ds.day;os.add=null;renderOwner();return}
+    if(ds.day){os.day=ds.day;os.add=null;os.bk=null;os.bkm=null;renderOwner();return}
     if(ds.off){const k=os.day;const wasOff=D.dayoff.includes(k);const has=(D.reqs||[]).some(r=>r.dk===k&&r.status!=='cancel'&&r.status!=='mv');
       act('dayoff',{dk:k},()=>{if(wasOff)D.dayoff=D.dayoff.filter(x=>x!==k);else D.dayoff.push(k)}).then(ok=>{if(ok&&!wasOff)toast(has?'Выходной. В этот день есть записи — предупредите клиентов':'Выходной. Клиенты не смогут записаться на этот день')});return}
     if(ds.close){const h=+ds.close;act('block',{dk:os.day,h},()=>{(D.blocked[os.day]=D.blocked[os.day]||[]).push(h)},'Время закрыто для записи');return}
     if(ds.open){const h=+ds.open;act('block',{dk:os.day,h},()=>{D.blocked[os.day]=(D.blocked[os.day]||[]).filter(x=>x!==h)},'Время снова доступно клиентам');return}
-    if(ds.add){os.add=+ds.add;renderOwner();const f=$('#mWhat');if(f)f.focus();return}
+    if(ds.add){os.add=+ds.add;os.bk=null;renderOwner();const f=$('#mWhat');if(f)f.focus();return}
     if(ds.mcancel){os.add=null;renderOwner();return}
     if(ds.madd){const h=+ds.madd;const what=$('#mWhat').value.trim();if(!what){$('#mWhat').focus();toast('Напишите машину и работу');return}
       const p={dk:os.day,h,len:+$('#mLen').value||1,car:what,what:'',name:$('#mName').value.trim(),phone:$('#mPhone').value.trim()};os.add=null;
@@ -695,6 +738,7 @@ function initOwner(){
     else if(t.dataset.i){const k=t.dataset.i,v=t.value.trim();const info={...D.info,[k]:v};
       act('info',info,()=>{if(k==='map'&&v&&!okMap(v))fail('Это не ссылка 2ГИС. Скопируйте её в 2ГИС через «Поделиться»');if((k==='name'||k==='phone')&&!v)fail('Название и телефон обязательны');D.info[k]=v},'Сохранено')}
     else if(t.dataset.up){const files=[...t.files];t.value='';if(files.length)upload(t.dataset.up,t.dataset.up==='logo'?files.slice(0,1):files)}
+    else if(t.id==='mvDay'){os.mvDay=t.value;renderOwner()}
     else if(t.dataset.flag){const n=N();const p={maxm:n.maxm,remind:n.remind,[t.dataset.flag]:t.checked};act('flags',p,()=>{D.ntf.maxm=p.maxm;D.ntf.remind=p.remind})}
     else if(t.dataset.tz){act('tz',{tz:t.value},null,'Часовой пояс сохранён')}
   });
@@ -710,5 +754,5 @@ if(MODE==='owner')initOwner();else initClient();
 if(MODE==='owner'&&'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='refresh')poll()})}
 // демо: если сайт и кабинет открыты в соседних вкладках, они обновляют друг друга
 if(DEMO)window.addEventListener('storage',e=>{if(e.key!==KEY)return;D=load();
-  if(MODE==='owner'){if(os.add===null&&os.edit===null)renderOwner()}else if(st.scr!=='contact'&&st.scr!=='done')renderClient()});
+  if(MODE==='owner'){if(os.add===null&&os.edit===null&&!os.bkm)renderOwner()}else if(st.scr!=='contact'&&st.scr!=='done')renderClient()});
 })();
