@@ -111,7 +111,7 @@ function taken(k,h){if(phList(k).includes(h))return 'ph';if(((D.blocked||{})[k]|
 
 // ---------- цены ----------
 const live=()=>D.svc.filter(s=>s.on);
-const st={scr:'home',mode:'list',brand:BR.Kia?'Kia':Object.keys(BR)[0],model:'Rio',year:2014,sel:new Set(['oil','pads']),more:false,sym:new Set(),desc:'',day:null,slot:null,name:'',phone:'',ch:null,err:'',busy:false,z:null,zb:null};
+const st={scr:'car',mode:'list',brand:BR.Kia?'Kia':Object.keys(BR)[0],model:'Rio',year:2014,sel:new Set(['oil','pads']),more:false,sym:new Set(),desc:'',day:null,slot:null,name:'',phone:'',ch:null,err:'',busy:false,z:null,zb:null};
 const K=()=>{const [kl,kp]=BR[st.brand]||[1.1,1.2];const age=Y-st.year;const ka=age>15?1.25:age>8?1.12:1;return {kl:kl*ka,kp,ka}};
 const ip=(s,c)=>{const lab=s.l*c.kl;return [r100(lab+s.p[0]*c.kp),r100(lab+s.p[1]*c.kp)]};
 function calc(){const c=K();
@@ -137,47 +137,57 @@ const CHHINT={sms:'Ответ мастера придёт SMS на ваш ном
 const MINE='avtoservis-mine';
 function mine(){try{const m=JSON.parse(localStorage.getItem(MINE)||'null');if(m&&m.t&&m.dk>=dk(today()))return m}catch(e){}return null}
 function remember(t,k,h){try{localStorage.setItem(MINE,JSON.stringify({t,dk:k,h}))}catch(e){}}
-function home(){const c=calc();const cc=K();const f=firstFree();const m=mine();
-  const pops=live().filter(s=>s.pop),rest=live().filter(s=>!s.pop);
+// Запись по шагам: машина → что нужно (или диагностика) → день → время → контакты
+const STEPS={car:1,work:2,diag:2,day:3,time:4,contact:5};
+const BACK={work:'car',diag:'work',day:()=>st.mode==='diag'?'diag':'work',time:'day',contact:'time'};
+function wzHead(title,sub){const n=STEPS[st.scr];const b=BACK[st.scr];const to=typeof b==='function'?b():b;
+  return `<div class="wz">${to?`<button class="back" data-go="${to}">← Назад</button>`:'<span></span>'}<span class="wzn">Шаг ${n} из 5</span></div>
+  <div class="wzbar" aria-hidden="true"><i style="width:${n*20}%"></i></div><h2>${title}</h2>${sub?`<p class="note">${sub}</p>`:''}`}
+const whatTxt=()=>st.mode==='diag'?'Диагностика':calc().items.map(s=>s.n).join(', ');
+const dayName=d=>(dk(d)===dk(tomorrow())?'Завтра':WD[d.getDay()])+', '+dm(d);
+function summary(){const c=calc();
+  return `<div class="wzsum"><b>${esc(carName())}</b> · ${esc(whatTxt())} · <span class="nw">${rng(c.lo,c.hi)}</span> · ≈ ${st.mode==='diag'?'30–60 мин':dur(c.h)}</div>`}
+function car(){const m=mine();
   return `${m?`<button class="mine" data-z="${esc(m.t)}"><span>Ваша заявка на ${whenTxt(m.dk,m.h)}</span><b>Статус →</b></button>`:''}
+  ${wzHead('Ваша машина','Марка и год нужны, чтобы посчитать примерную цену.')}
+  <label class="fl">Марка<select class="inp" id="brand">${Object.keys(BR).map(b=>`<option${b===st.brand?' selected':''}>${esc(b)}</option>`).join('')}</select></label>
+  <label class="fl">Модель<input class="inp" id="model" value="${esc(st.model)}" autocomplete="off" maxlength="40" placeholder="Например: Rio"></label>
+  <label class="fl">Год выпуска<select class="inp" id="year">${Array.from({length:Y-1979},(_,i)=>Y-i).map(y=>`<option${y===st.year?' selected':''}>${y}</option>`).join('')}</select></label>
+  <div class="push"><button class="main b" data-go="work">Далее</button></div>`}
+function work(){const c=calc();const cc=K();const pops=live().filter(s=>s.pop),rest=live().filter(s=>!s.pop);
+  return `${wzHead('Что нужно сделать?','')}
   <button class="diagB" data-go="diag"><span class="ic">${ICON_Q}</span><span style="flex:1"><b>Не знаю, что сломалось</b><small>Диагностика от ${rub(r100(D.diag*cc.kl))}, ≈ 30 мин</small></span><span aria-hidden="true">→</span></button>
-  <div class="box"><div class="sub">Или запишитесь сами</div>
-   <div class="g3"><label class="fl">Марка<select class="inp" id="brand">${Object.keys(BR).map(b=>`<option${b===st.brand?' selected':''}>${esc(b)}</option>`).join('')}</select></label>
-   <label class="fl">Модель<input class="inp" id="model" value="${esc(st.model)}" autocomplete="off" maxlength="40"></label>
-   <label class="fl">Год<select class="inp" id="year">${Array.from({length:Y-1979},(_,i)=>Y-i).map(y=>`<option${y===st.year?' selected':''}>${y}</option>`).join('')}</select></label></div>
-   <div class="q">Что нужно?</div>
-   <div class="chips">${pops.map(s=>`<button class="chip" data-s="${esc(s.id)}" aria-pressed="${st.sel.has(s.id)}">${esc(s.n)}</button>`).join('')}${rest.length?`<button class="chip" data-more="1" aria-pressed="${st.more}">${st.more?'Свернуть':'Ещё…'}</button>`:''}</div>
-   ${st.more?`<div class="more">${rest.map(s=>`<label class="mi"><input type="checkbox" data-s="${esc(s.id)}"${st.sel.has(s.id)?' checked':''}><span>${esc(s.n)}</span><em>от ${rub(ip(s,cc)[0])}</em></label>`).join('')}</div>`:''}
-   <div class="sum"><div><small>${c.items.length?'Примерно, для '+esc(carName()):'Цена появится здесь'}</small><span class="tot">${c.items.length?rng(c.lo,c.hi):'—'}</span></div><span style="color:var(--mut);font-size:14px;white-space:nowrap">${c.items.length?'≈ '+dur(c.h):''}</span></div>
-  </div>
-  <div class="push"><p class="note" style="display:flex;gap:8px;justify-content:center;align-items:center;font-size:14px"><span class="dot"></span>${f?'Свободно '+whenTxt(f.k,f.h).replace(' в ',' с '):'Свободных окон пока нет'}</p>
-  <button class="main" data-go="time" ${c.items.length?'':'disabled'}>Выбрать время</button></div>`}
+  <div class="sub">Или выберите работы</div>
+  <div class="chips" style="margin-top:0">${pops.map(s=>`<button class="chip" data-s="${esc(s.id)}" aria-pressed="${st.sel.has(s.id)}">${esc(s.n)}</button>`).join('')}${rest.length?`<button class="chip" data-more="1" aria-pressed="${st.more}">${st.more?'Свернуть':'Ещё…'}</button>`:''}</div>
+  ${st.more?`<div class="more">${rest.map(s=>`<label class="mi"><input type="checkbox" data-s="${esc(s.id)}"${st.sel.has(s.id)?' checked':''}><span>${esc(s.n)}</span><em>от ${rub(ip(s,cc)[0])}</em></label>`).join('')}</div>`:''}
+  <div class="sum"><div><small>${c.items.length?'Примерно, для '+esc(carName()):'Цена появится здесь'}</small><span class="tot">${c.items.length?rng(c.lo,c.hi):'—'}</span></div><span style="color:var(--mut);font-size:14px;white-space:nowrap">${c.items.length?'≈ '+dur(c.h):''}</span></div>
+  <div class="push"><button class="main b" data-go="day" data-mode="list" ${c.items.length?'':'disabled'}>${c.items.length?'Далее':'Выберите хотя бы одну работу'}</button></div>`}
 function diag(){const c=calc();
-  return `<button class="back" data-go="home">← Назад</button><h2>Что вы замечаете?</h2><p class="note">Отметьте всё, что подходит. Мастеру будет проще найти причину.</p>
-  <div class="chips">${SY.map((n,i)=>`<button class="chip" data-y="${i}" aria-pressed="${st.sym.has(i)}">${esc(n)}</button>`).join('')}</div>
+  return `${wzHead('Что вы замечаете?','Отметьте всё, что подходит. Мастеру будет проще найти причину.')}
+  <div class="chips" style="margin-top:0">${SY.map((n,i)=>`<button class="chip" data-y="${i}" aria-pressed="${st.sym.has(i)}">${esc(n)}</button>`).join('')}</div>
   <label class="fl">Опишите своими словами (необязательно)<textarea class="inp" id="desc" rows="3" maxlength="500" placeholder="Например: стучит спереди справа на неровностях" style="resize:vertical">${esc(st.desc)}</textarea></label>
   <div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><small style="color:var(--dim);font-size:12.5px">Диагностика, ${esc(carName())}</small><div class="tot" style="font-size:21px">${rng(c.lo,c.hi)}</div></div><span style="color:var(--mut);font-size:13.5px;text-align:right">≈ 30–60 мин<br>ремонт после осмотра</span></div>
-  <div class="push"><button class="main b" data-go="time">Выбрать время</button></div>`}
-function time(){const c=calc();const days=clientDays();
-  const what=st.mode==='diag'?'Диагностика'+(st.sym.size?': '+[...st.sym].map(i=>SY[i].toLowerCase()).join(', '):''):c.items.map(s=>s.n).join(', ');
-  const back=`<button class="back" data-go="${st.mode==='diag'?'diag':'home'}">← Назад</button>`;
-  if(!days.length)return back+`<h2>Когда удобно?</h2><p class="note">Сейчас онлайн-запись закрыта. Позвоните: ${esc(D.info.phone)}</p>`;
-  if(!days.some(d=>dk(d)===st.day)){const f=firstFree();st.day=f?f.k:dk(days[0])}
-  if(st.slot===null||!fits(st.day,st.slot)){const a=hrs().find(h=>fits(st.day,h));st.slot=a===undefined?null:a}
-  const av=availCh();if(!av.includes(st.ch))st.ch=av[0];
-  const cur=parseDk(st.day);
-  return `${back}<h2>Когда удобно?</h2>
-  <div class="box" style="padding:10px 14px;font-size:14px;color:var(--mut)">${esc(what)} · ${rng(c.lo,c.hi)} · ≈ ${dur(c.h)}</div>
-  <div class="days">${days.map(d=>{const k=dk(d);const n=hrs().filter(h=>fits(k,h)).length;return `<button class="day" data-d="${k}" aria-pressed="${k===st.day}"><b>${wd(d)}, ${d.getDate()}</b><small>${n?n+' '+pl(n):'занято'}</small></button>`}).join('')}</div>
-  <div class="slots">${hrs().map(h=>`<button class="slot" data-h="${h}" ${fits(st.day,h)?'':'disabled'} aria-pressed="${h===st.slot}">${h}:00</button>`).join('')}</div>
-  <div class="g2"><label class="fl">Имя<input class="inp" id="name" value="${esc(st.name)}" autocomplete="name" maxlength="60" placeholder="Как к вам обращаться"></label>
-  <label class="fl">Телефон<input class="inp" id="phone" type="tel" value="${esc(st.phone)}" autocomplete="tel" maxlength="30" placeholder="+7 ..."></label></div>
+  <div class="push"><button class="main b" data-go="day" data-mode="diag">Далее</button></div>`}
+function day(){const days=clientDays();
+  if(!days.length)return wzHead('Выберите день','')+`<p class="note">Сейчас онлайн-запись закрыта. Позвоните: ${esc(D.info.phone)}</p>`;
+  return `${wzHead('Выберите день','')}${summary()}
+  <div class="dlist">${days.map(d=>{const k=dk(d);const n=hrs().filter(h=>fits(k,h)).length;
+    return `<button class="dbtn" data-d="${k}" ${n?'':'disabled'} aria-pressed="${k===st.day}"><b>${dayName(d)}</b><small>${n?'свободно '+n+' '+pl(n):'всё занято'}</small><span aria-hidden="true">${n?'→':''}</span></button>`}).join('')}</div>`}
+function time(){const k=st.day;const free=hrs().filter(h=>fits(k,h));
+  return `${wzHead('Выберите время',dayName(parseDk(k)))}${summary()}
+  ${free.length?`<div class="slots">${hrs().map(h=>`<button class="slot" data-h="${h}" ${fits(k,h)?'':'disabled'} aria-pressed="${h===st.slot}">${h}:00</button>`).join('')}</div>`
+  :'<p class="note">На этот день время уже заняли. Нажмите «Назад» и выберите другой день.</p>'}`}
+function contact(){const av=availCh();if(!av.includes(st.ch))st.ch=av[0];const c=calc();
+  return `${wzHead('Ваши контакты','Осталось указать, как с вами связаться.')}
+  <div class="box rows"><div><span>Когда</span><b>${whenTxt(st.day,st.slot)}</b></div><div><span>Машина</span><b>${esc(carName())}</b></div><div><span>Что</span><b>${esc(whatTxt())}</b></div><div><span>Примерно</span><b class="nw">${rng(c.lo,c.hi)}</b></div></div>
+  <label class="fl">Имя<input class="inp" id="name" value="${esc(st.name)}" autocomplete="name" maxlength="60" placeholder="Как к вам обращаться"></label>
+  <label class="fl">Телефон<input class="inp" id="phone" type="tel" value="${esc(st.phone)}" autocomplete="tel" maxlength="30" placeholder="+7 ..."></label>
   <div><div class="sub" style="font-size:14.5px">Как сообщить вам ответ?</div>
   <div class="chs">${av.map(k=>`<button class="chip" data-ch="${k}" aria-pressed="${st.ch===k}">${CHI[k]}${CHN[k]}</button>`).join('')}</div>
   <p class="note" style="font-size:13.5px;margin-top:6px">${CHHINT[st.ch]||''}</p></div>
   <input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
   <p class="err">${esc(st.err)}</p>
-  <div class="push"><button class="main b" data-send="1" ${st.busy?'disabled':''}>${st.busy?'Отправляем…':st.slot===null?'В этот день всё занято':'Записаться на '+wd(cur)+' '+dm(cur)+', '+st.slot+':00'}</button>
+  <div class="push"><button class="main b" data-send="1" ${st.busy?'disabled':''}>${st.busy?'Отправляем…':'Записаться'}</button>
   <p class="consent">Нажимая кнопку, вы соглашаетесь на обработку имени и телефона для записи.</p></div>`}
 function connectBox(ch,link,after){const n=ch==='tg'?'Telegram':'MAX';
   const btn=DEMO?`<button class="main b" data-democonnect="${ch}">Открыть ${n}</button>`:`<a class="main b" href="${esc(link)}" target="_blank" rel="noopener">Открыть ${n}</a>`;
@@ -195,11 +205,11 @@ function done(){const q=last;const sms=chans().sms;
   <div class="push"><button class="ghost" data-z="${esc(q.token)}" style="width:100%">Статус заявки</button>${DEMO?`<a class="peek" href="${CAB}">Посмотреть заявку глазами мастера →</a>`:''}<button class="ghost" data-again="1" style="width:100%">Новая запись</button></div>`}
 const ZT={new:['Ждём ответа мастера','wait',ICON_WAIT],ok:['Запись подтверждена','',ICON_OK],mv:['Мастер просит выбрать другое время','wait',ICON_WAIT],cancel:['Запись отменена','no',ICON_NO]};
 function status(){const b=st.zb;
-  if(!b)return `<button class="back" data-go="home">← На главную</button><p class="note">${st.err?esc(st.err):'Загружаем…'}</p>`;
+  if(!b)return `<button class="back" data-go="car">← На главную</button><p class="note">${st.err?esc(st.err):'Загружаем…'}</p>`;
   const z=ZT[b.status]||ZT.new;const link=b.links&&b.links[b.channel];
-  return `<button class="back" data-go="home">← На главную</button><div class="ok ${z[1]}">${z[2]}</div><h2 style="text-align:center">${z[0]}</h2>
+  return `<button class="back" data-go="car">← На главную</button><div class="ok ${z[1]}">${z[2]}</div><h2 style="text-align:center">${z[0]}</h2>
   ${b.status==='new'?`<p class="note" style="text-align:center">${{sms:'Ответ придёт SMS.',tg:'Ответ придёт в Telegram.',max:'Ответ придёт в MAX.',wa:'Мастер напишет в WhatsApp.',call:'Мастер перезвонит.'}[b.channel]||''}</p>`:''}
-  ${b.status==='mv'?'<p class="note" style="text-align:center">На это время записать не получается. Выберите другое — это займёт минуту.</p><button class="main b" data-go="home">Выбрать другое время</button>':''}
+  ${b.status==='mv'?'<p class="note" style="text-align:center">На это время записать не получается. Выберите другое — это займёт минуту.</p><button class="main b" data-go="car">Выбрать другое время</button>':''}
   ${b.status==='new'&&(b.channel==='tg'||b.channel==='max')&&!b.linked&&(link||DEMO)?connectBox(b.channel,link,false):''}
   <div class="box rows"><div><span>Когда</span><b>${esc(b.when)}</b></div><div><span>Машина</span><b>${esc(b.car)}</b></div><div><span>Что</span><b>${esc(b.what)}</b></div>${b.price?`<div><span>Примерно</span><b class="nw">${esc(b.price)}</b></div>`:''}<div><span>Адрес</span><b>${esc(fullAddr())}</b></div></div>
   <div class="cact"><a href="${esc(mapUrl())}" target="_blank" rel="noopener">Как проехать</a>${phDigits(D.info.phone).length>=10?`<a href="tel:+${phDigits(D.info.phone)}">Позвонить</a>`:''}</div>
@@ -214,8 +224,12 @@ function paintAbout(){const sec=$('#aboutSec');if(!sec)return;const a=(D.info.ab
   const el=$('#about');el.className='about'+(ph.length?'':' nophoto')+(a?'':' notext');
   el.innerHTML=(a?`<p>${esc(a)}</p>`:'')+(ph.length?`<div class="gal">${ph.slice(0,8).map(s=>`<img src="${esc(s)}" alt="Фото сервиса" loading="lazy">`).join('')}</div>`:'')}
 function demoThemes(){const e=$('#demoTheme');if(!e)return;e.innerHTML='Тема: '+THEMES.map(t=>`<button data-dt="${t.id}" aria-pressed="${(D.theme||{}).id===t.id}">${t.name}</button>`).join('')}
+const VIEWS={car,work,diag,day,time,contact,done,status};
 function renderClient(){paintInfo();document.title=(D.info.name||'Автосервис')+': запись онлайн';
-  $('#w').innerHTML=({home,diag,time,done,status})[st.scr]();
+  if(!(st.scr in VIEWS))st.scr='car';
+  if(st.scr==='contact'&&(st.slot===null||!fits(st.day,st.slot))){st.scr='time';st.slot=null}
+  if(st.scr==='time'&&!clientDays().some(d=>dk(d)===st.day))st.scr='day';
+  $('#w').innerHTML=VIEWS[st.scr]();
   const f=firstFree();$('#freeTop').textContent=f?'Ближайшее свободное окно: '+whenTxt(f.k,f.h):'Свободных окон пока нет';
   const c=K();$('#tilesNote').textContent='Цены для '+carName()+', примерные';
   const pops=live().filter(s=>s.pop);const show=pops.concat(live().filter(s=>!s.pop)).slice(0,6);
@@ -224,10 +238,10 @@ function renderClient(){paintInfo();document.title=(D.info.name||'Автосер
 async function refreshPublic(){if(!SERVER)return;try{const j=await api('public');D=j.state;if(st.scr!=='done'&&st.scr!=='status'&&!st.busy){const a=document.activeElement;if(!a||!a.matches('input,textarea,select'))renderClient()}}catch(e){}}
 
 async function send(){
-  if(st.slot===null){st.err='В этот день нет свободных окон, выберите другой';renderClient();return}
+  if(st.slot===null){st.scr='time';renderClient();return}
   if(phDigits(st.phone).length!==11){st.err='Укажите телефон полностью, например +7 900 123-45-67';renderClient();$('#phone').focus();return}
   const c=calc();const dg=st.mode==='diag';
-  if(DEMO){D=load();if(!fits(st.day,st.slot)){st.err='Это время только что заняли, выберите другое';st.slot=null;renderClient();return}
+  if(DEMO){D=load();if(!fits(st.day,st.slot)){st.slot=null;st.scr='time';renderClient();toast('Это время только что заняли, выберите другое');return}
     const tok='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
     const r={id:tok,token:tok,kind:dg?'diag':'list',dk:st.day,h:st.slot,len:need(),car:carName(),
       what:dg?([...st.sym].map(i=>SY[i]).join(', ')||'не указаны'):c.items.map(s=>s.n).join('; '),desc:dg?st.desc.trim():'',price:rng(c.lo,c.hi),
@@ -240,27 +254,29 @@ async function send(){
       dk:st.day,h:st.slot,name:st.name.trim(),phone:st.phone.trim(),channel:st.ch,hp:($('#hp')||{}).value||''});
     D=j.state;last={kind:j.kind,dk:j.dk,h:j.h,car:j.car,short:j.short,price:j.price,token:j.token,channel:j.channel,links:j.links||{}};
     remember(j.token,j.dk,j.h);st.scr='done'}
-  catch(e){st.err=e.message;if(e.code===409){st.slot=null;try{D=(await api('public')).state}catch(x){}}}
+  catch(e){st.err=e.message;if(e.code===409){st.slot=null;st.err='';st.scr='time';try{D=(await api('public')).state}catch(x){}toast(e.message)}}
   st.busy=false;renderClient()}
 
 function initClient(){
   if(DEMO){$('#demobar').hidden=false;$('#demoFoot').hidden=false}
   const w=$('#w');
+  const go=()=>{renderClient();const r=w.getBoundingClientRect();if(r.top<0||r.top>innerHeight*.6)w.scrollIntoView({block:'start'})};
   w.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-    if(b.dataset.go){const g=b.dataset.go;if(g==='diag')st.mode='diag';if(g==='time'&&st.scr==='home')st.mode='list';if(g==='home'){st.mode='list';st.z=null;try{history.replaceState(null,'',location.pathname)}catch(x){}}
-      st.scr=g;st.slot=null;st.err='';if(g==='time'){const f=firstFree();if(f)st.day=f.k;refreshPublic()}renderClient();w.scrollIntoView({block:'nearest'});return}
+    if(b.dataset.go){const g=b.dataset.go;if(b.dataset.mode)st.mode=b.dataset.mode;if(g==='diag')st.mode='diag';if(g==='work')st.mode='list';
+      if(g==='car'&&(st.scr==='status'||st.scr==='done')){st.mode='list';st.z=null;st.slot=null;try{history.replaceState(null,'',location.pathname)}catch(x){}}
+      st.scr=g;st.err='';if(g==='day')refreshPublic();go();return}
     if(b.dataset.s){const id=b.dataset.s;st.sel.has(id)?st.sel.delete(id):st.sel.add(id);renderClient();return}
     if(b.dataset.more){st.more=!st.more;renderClient();return}
     if(b.dataset.y){const i=+b.dataset.y;st.sym.has(i)?st.sym.delete(i):st.sym.add(i);renderClient();return}
-    if(b.dataset.d){st.day=b.dataset.d;st.slot=null;renderClient();return}
-    if(b.dataset.h){st.slot=+b.dataset.h;st.err='';renderClient();return}
+    if(b.dataset.d){st.day=b.dataset.d;st.slot=null;st.scr='time';go();return}
+    if(b.dataset.h){st.slot=+b.dataset.h;st.err='';st.scr='contact';go();return}
     if(b.dataset.ch){st.ch=b.dataset.ch;renderClient();return}
     if(b.dataset.send){if(!st.busy)send();return}
     if(b.dataset.z){loadStatus(b.dataset.z);w.scrollIntoView({block:'nearest'});return}
     if(b.dataset.zre){loadStatus(st.z);return}
     if(b.dataset.democonnect){const t=last?last.token:st.z;if(DEMO){D=load();const r=D.reqs.find(x=>x.token===t);if(r){r.linked=true;save()}}
       toast('В рабочей версии откроется бот сервиса. Клиент нажимает «Старт» — и ответ мастера придёт туда');if(st.scr==='status')loadStatus(st.z);return}
-    if(b.dataset.again){Object.assign(st,{scr:'home',mode:'list',slot:null,sym:new Set(),desc:'',err:''});renderClient();return}
+    if(b.dataset.again){Object.assign(st,{scr:'car',mode:'list',slot:null,sym:new Set(),desc:'',err:''});renderClient();return}
   });
   w.addEventListener('change',e=>{const t=e.target;
     if(t.id==='brand'){st.brand=t.value;renderClient()}
@@ -660,5 +676,5 @@ if(MODE==='owner')initOwner();else initClient();
 if(MODE==='owner'&&'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='refresh')poll()})}
 // демо: если сайт и кабинет открыты в соседних вкладках, они обновляют друг друга
 if(DEMO)window.addEventListener('storage',e=>{if(e.key!==KEY)return;D=load();
-  if(MODE==='owner'){if(os.add===null&&os.edit===null)renderOwner()}else if(st.scr!=='time'&&st.scr!=='done')renderClient()});
+  if(MODE==='owner'){if(os.add===null&&os.edit===null)renderOwner()}else if(st.scr!=='contact'&&st.scr!=='done')renderClient()});
 })();
