@@ -206,7 +206,7 @@ a.cbtn:hover{border-color:var(--acc)}
 .chn.warn{color:var(--red)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .acts button,.acts a{min-height:44px;padding:0 16px;border:0;border-radius:calc(12px*var(--r));background:var(--btn2);color:var(--ink);font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;font-size:16px}
-.acts .p{background:var(--acc);color:var(--on-acc)}.acts .wa{background:#1f8a4c;color:#fff}
+.acts .p{background:var(--acc);color:var(--on-acc)}.acts .wa{background:#5b4cff;color:#fff}
 .empty{color:var(--dim);padding:28px 16px;text-align:center;margin:0}
 .sched{border:1px solid var(--line);border-radius:calc(18px*var(--r));overflow:hidden;background:var(--panel)}
 .sr{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);min-height:58px}

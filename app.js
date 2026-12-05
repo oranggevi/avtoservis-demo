@@ -18,6 +18,7 @@ const BR=CAT.brandK||(CAT.brands&&!Array.isArray(CAT.brands)?CAT.brands:{Kia:[1,
 const SY=CAT.symptoms||[];
 const DEF_SVC=()=>(CAT.services||[]).map(([id,n,l,p,h,pop])=>({id,n,l,p:[...p],h,pop:!!pop,on:true}));
 const THEMES=[{id:'night',name:'Ночной гараж',pv:['#07090f','#eef1f8','#3d6bff']},{id:'light',name:'Светлый сервис',pv:['#f6f4f0','#1e1c19','#e5482f']},{id:'workshop',name:'Мастерская',pv:['#151618','#f2efe7','#f5b700']}];
+const ACC_N=['Синий','Красный','Жёлтый','Зелёный','Фиолетовый','Голубой','Оранжевый','Малиновый'];
 const ACCENTS=['#3d6bff','#e5482f','#f5b700','#14864a','#7c4dff','#0096c7','#ff6b00','#d6336c'];
 const WD=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
 const WORDER=[1,2,3,4,5,6,0];
@@ -28,7 +29,7 @@ const SVG=(p,w=20)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="n
 const CHI={sms:SVG('<rect x="3" y="5" width="18" height="13" rx="2"/><path d="M7 10h10M7 14h6"/>',18),tg:SVG('<path d="M21 4 3 11l6 2 2 6 3-4 5 4z"/><path d="m9 13 8-6"/>',18),
   max:SVG('<circle cx="12" cy="12" r="9"/><path d="M8 15V9l4 4 4-4v6"/>',18),wa:SVG('<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/>',18),call:SVG('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',18)};
 const CHN={sms:'SMS',tg:'Telegram',max:'MAX',wa:'WhatsApp',call:'Звонок'};
-const CHORDER=['sms','tg','max','wa','call'];
+const CHORDER=['sms','tg','max','call'];
 
 // ---------- даты и форматирование ----------
 const dk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -54,11 +55,11 @@ function defaults(){
   return {v:4,info:{name:'Привод',city:'Москва',addr:'ул. Заводская, 12, бокс 4',phone:'8 900 000-00-00',map:'',about:''},
     svc:DEF_SVC(),diag:800,work,dayoff:[],blocked:{},samples:true,auth:false,hideInstall:false,fromUrl:'',
     theme:{id:'night',accent:''},logo:null,photos:[],tz:'Europe/Moscow',
-    ntf:{tg:true,max:false,sms:true,smsOwner:false,email:'',wa:true,remind:true},
+    ntf:{tg:true,max:false,sms:true,smsOwner:false,email:'',maxm:true,remind:true},
     reqs:[
      {id:'s1',token:'s1',kind:'list',dk:a,h:10,len:1,car:'Hyundai Solaris, 2016',what:'Замена масла; Замена фильтров',price:'5 200–9 000 ₽',name:'Андрей',phone:'+7 900 111-22-33',status:'new',channel:'sms',notified:'',sample:1,ts:Date.now()-3600e3},
      {id:'s2',token:'s2',kind:'diag',dk:b,h:15,len:1,car:'Volkswagen Polo, 2012',what:'Стук или скрип, посторонний шум',desc:'Стучит спереди справа на неровностях, примерно месяц',price:'900–1 600 ₽',name:'Ольга',phone:'+7 900 444-55-66',status:'new',channel:'tg',linked:true,notified:'',sample:1,ts:Date.now()-7200e3},
-     {id:'s3',token:'s3',kind:'list',dk:a,h:14,len:1,car:'Lada Granta, 2019',what:'Тормозные колодки',price:'2 700–4 700 ₽',name:'Сергей',phone:'+7 900 777-88-99',status:'ok',channel:'wa',notified:'manual',sample:1,ts:Date.now()-86400e3}
+     {id:'s3',token:'s3',kind:'list',dk:a,h:14,len:1,car:'Lada Granta, 2019',what:'Тормозные колодки',price:'2 700–4 700 ₽',name:'Сергей',phone:'+7 900 777-88-99',status:'ok',channel:'max',notified:'manual',sample:1,ts:Date.now()-86400e3}
     ]}}
 function load(){try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);if(o&&o.v===4&&o.info&&Array.isArray(o.reqs)&&Array.isArray(o.svc)&&o.work)return o}}catch(e){}return defaults()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('В браузере закончилось место для демо-данных. Удалите часть фото.')}}
@@ -127,9 +128,12 @@ const ICON_WAIT='<svg width="40" height="40" viewBox="0 0 24 24" fill="none" str
 const ICON_NO='<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
 
 // какими способами клиент может получить ответ
-function chans(){if(SERVER)return D.channels||{wa:true,call:true};const n=D.ntf;return {sms:n.sms,tg:n.tg?'demo':null,max:n.max?'demo':null,wa:n.wa,call:true}}
+function chans(){if(SERVER)return D.channels||{call:true};const n=D.ntf;return {sms:n.sms,tg:n.tg?'demo':null,max:n.max?'demo':n.maxm!==false?'manual':null,call:true}}
+// MAX без бота: мастер пишет клиенту сам
+const maxManual=()=>chans().max==='manual';
+const hasBot=ch=>(ch==='tg'||ch==='max')&&chans()[ch]&&chans()[ch]!=='manual';
 const availCh=()=>{const c=chans();return CHORDER.filter(k=>c[k])};
-const CHHINT={sms:'Ответ мастера придёт SMS на ваш номер.',tg:'После записи откройте нашего бота в Telegram — ответ придёт туда.',max:'После записи откройте нашего бота в MAX — ответ придёт туда.',wa:'Мастер напишет вам в WhatsApp на этот номер.',call:'Мастер перезвонит, чтобы подтвердить время.'};
+const CHHINT={sms:'Ответ мастера придёт SMS на ваш номер.',tg:'После записи откройте нашего бота в Telegram — ответ придёт туда.',max:'После записи откройте нашего бота в MAX — ответ придёт туда.',maxm:'Мастер напишет вам в MAX на этот номер.',call:'Мастер перезвонит, чтобы подтвердить время.'};
 
 // =====================================================================
 // САЙТ КЛИЕНТА
@@ -184,7 +188,7 @@ function contact(){const av=availCh();if(!av.includes(st.ch))st.ch=av[0];const c
   <label class="fl">Телефон<input class="inp" id="phone" type="tel" value="${esc(st.phone)}" autocomplete="tel" maxlength="30" placeholder="+7 ..."></label>
   <div><div class="sub" style="font-size:14.5px">Как сообщить вам ответ?</div>
   <div class="chs">${av.map(k=>`<button class="chip" data-ch="${k}" aria-pressed="${st.ch===k}">${CHI[k]}${CHN[k]}</button>`).join('')}</div>
-  <p class="note" style="font-size:13.5px;margin-top:6px">${CHHINT[st.ch]||''}</p></div>
+  <p class="note" style="font-size:13.5px;margin-top:6px">${CHHINT[st.ch==='max'&&maxManual()?'maxm':st.ch]||''}</p></div>
   <input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
   <p class="err">${esc(st.err)}</p>
   <div class="push"><button class="main b" data-send="1" ${st.busy?'disabled':''}>${st.busy?'Отправляем…':'Записаться'}</button>
@@ -194,12 +198,12 @@ function connectBox(ch,link,after){const n=ch==='tg'?'Telegram':'MAX';
   return `<div class="connect"><b>${after?'Последний шаг: ':''}получите ответ в ${n}</b><p>Откройте бота и нажмите «Старт». Мастер подтвердит запись — сообщение придёт туда.</p>${btn}</div>`}
 let last=null;
 function done(){const q=last;const sms=chans().sms;
-  const how={sms:'Мастер подтвердит запись — придёт SMS на ваш номер.',tg:'Мастер подтвердит запись сообщением в Telegram.',max:'Мастер подтвердит запись сообщением в MAX.',wa:'Мастер напишет вам в WhatsApp, обычно в течение часа.',call:'Мастер перезвонит вам, чтобы подтвердить время.'}[q.channel]||'';
+  const how={sms:'Мастер подтвердит запись — придёт SMS на ваш номер.',tg:'Мастер подтвердит запись сообщением в Telegram.',max:'Мастер подтвердит запись сообщением в MAX.',maxm:'Мастер напишет вам в MAX, обычно в течение часа.',call:'Мастер перезвонит вам, чтобы подтвердить время.'}[q.channel==='max'&&maxManual()?'maxm':q.channel]||'';
   const link=q.links&&q.links[q.channel];
   return `<div class="ok">${ICON_OK}</div>
   <h2 style="text-align:center">Заявка отправлена</h2>
-  <p class="note" style="text-align:center">${how}${(q.channel==='tg'||q.channel==='max')&&sms?' Если не откроете бота — ответ придёт SMS.':''}</p>
-  ${(q.channel==='tg'||q.channel==='max')&&(link||DEMO)?connectBox(q.channel,link,true):''}
+  <p class="note" style="text-align:center">${how}${hasBot(q.channel)&&sms?' Если не откроете бота — ответ придёт SMS.':''}</p>
+  ${hasBot(q.channel)&&(link||DEMO)?connectBox(q.channel,link,true):''}
   <div class="box rows"><div><span>Когда</span><b>${whenTxt(q.dk,q.h)}</b></div><div><span>Машина</span><b>${esc(q.car)}</b></div><div><span>Что</span><b>${esc(q.short)}</b></div><div><span>Примерно</span><b class="nw">${esc(q.price)}</b></div><div><span>Адрес</span><b>${esc(fullAddr())}</b></div></div>
   <div class="cact"><a href="${esc(mapUrl())}" target="_blank" rel="noopener">Как проехать</a>${phDigits(D.info.phone).length>=10?`<a href="tel:+${phDigits(D.info.phone)}">Позвонить</a>`:''}</div>
   <div class="push"><button class="ghost" data-z="${esc(q.token)}" style="width:100%">Статус заявки</button>${DEMO?`<a class="peek" href="${CAB}">Посмотреть заявку глазами мастера →</a>`:''}<button class="ghost" data-again="1" style="width:100%">Новая запись</button></div>`}
@@ -208,9 +212,9 @@ function status(){const b=st.zb;
   if(!b)return `<button class="back" data-go="car">← На главную</button><p class="note">${st.err?esc(st.err):'Загружаем…'}</p>`;
   const z=ZT[b.status]||ZT.new;const link=b.links&&b.links[b.channel];
   return `<button class="back" data-go="car">← На главную</button><div class="ok ${z[1]}">${z[2]}</div><h2 style="text-align:center">${z[0]}</h2>
-  ${b.status==='new'?`<p class="note" style="text-align:center">${{sms:'Ответ придёт SMS.',tg:'Ответ придёт в Telegram.',max:'Ответ придёт в MAX.',wa:'Мастер напишет в WhatsApp.',call:'Мастер перезвонит.'}[b.channel]||''}</p>`:''}
+  ${b.status==='new'?`<p class="note" style="text-align:center">${{sms:'Ответ придёт SMS.',tg:'Ответ придёт в Telegram.',max:maxManual()?'Мастер напишет в MAX.':'Ответ придёт в MAX.',wa:'Мастер напишет в WhatsApp.',call:'Мастер перезвонит.'}[b.channel]||''}</p>`:''}
   ${b.status==='mv'?'<p class="note" style="text-align:center">На это время записать не получается. Выберите другое — это займёт минуту.</p><button class="main b" data-go="car">Выбрать другое время</button>':''}
-  ${b.status==='new'&&(b.channel==='tg'||b.channel==='max')&&!b.linked&&(link||DEMO)?connectBox(b.channel,link,false):''}
+  ${b.status==='new'&&hasBot(b.channel)&&!b.linked&&(link||DEMO)?connectBox(b.channel,link,false):''}
   <div class="box rows"><div><span>Когда</span><b>${esc(b.when)}</b></div><div><span>Машина</span><b>${esc(b.car)}</b></div><div><span>Что</span><b>${esc(b.what)}</b></div>${b.price?`<div><span>Примерно</span><b class="nw">${esc(b.price)}</b></div>`:''}<div><span>Адрес</span><b>${esc(fullAddr())}</b></div></div>
   <div class="cact"><a href="${esc(mapUrl())}" target="_blank" rel="noopener">Как проехать</a>${phDigits(D.info.phone).length>=10?`<a href="tel:+${phDigits(D.info.phone)}">Позвонить</a>`:''}</div>
   <div class="push"><button class="ghost" data-zre="1">Обновить статус</button></div>`}
@@ -365,6 +369,8 @@ function renderLogin(){const L=$('#login');const tzs=BOOT.timezones||{};const s=
     <div class="g2"><label class="fl">Город<input class="inp" id="sCity" maxlength="40"></label><label class="fl">Телефон<input class="inp" id="sPhone" type="tel" maxlength="30"></label></div>
     <label class="fl">Адрес (улица, дом, бокс)<input class="inp" id="sAddr" maxlength="120"></label>
     <label class="fl">Часовой пояс<select class="inp" id="sTz">${Object.entries(tzs).map(([k,v])=>`<option value="${esc(k)}"${k==='Europe/Moscow'?' selected':''}>${esc(v)}</option>`).join('')}</select></label>
+    <div class="g2"><label class="fl">Оформление сайта<select class="inp" id="sTheme">${THEMES.map(x=>`<option value="${x.id}">${x.name}</option>`).join('')}</select></label>
+    <label class="fl">Фирменный цвет<select class="inp" id="sAcc"><option value="">Как в оформлении</option>${ACCENTS.map((c,i)=>`<option value="${c}">${ACC_N[i]}</option>`).join('')}</select></label></div>
     <label class="fl">Пароль для входа (не короче 8 символов)<input class="inp" id="sPass" type="password" autocomplete="new-password"></label>
     <label class="fl">Пароль ещё раз<input class="inp" id="sPass2" type="password" autocomplete="new-password"></label>
     <p class="err" id="lerr"></p><button class="main b" data-l="setup">Сохранить и войти</button>`;
@@ -389,7 +395,7 @@ async function loginAct(a){const v=id=>{const e=$('#'+id);return e?e.value:''};c
   try{
     if(a==='in'){const j=await api('login',{pass:v('lpass')});D=j.state;renderOwner()}
     else if(a==='setup'){if(v('sPass')!==v('sPass2'))throw new Error('Пароли не совпадают');
-      const j=await api('setup',{code:v('sCode').trim(),name:v('sName'),city:v('sCity'),addr:v('sAddr'),phone:v('sPhone'),tz:v('sTz'),pass:v('sPass')});
+      const j=await api('setup',{code:v('sCode').trim(),name:v('sName'),city:v('sCity'),addr:v('sAddr'),phone:v('sPhone'),tz:v('sTz'),theme:v('sTheme'),accent:v('sAcc'),pass:v('sPass')});
       BOOT.setup=true;D=j.state;os.tab='set';renderOwner();toast('Кабинет настроен. Подключите уведомления о заявках')}
     else if(a==='rq'){const j=await api('reset_request',{});
       if(j.file){os.resetFile=true;os.lstep='reset2'}else if(!j.sent||!j.sent.length){os.lstep='nocode'}else{os.resetFile=false;os.sent=j.sent;os.lstep='reset2'}renderLogin()}
@@ -417,15 +423,19 @@ function waText(r){const hi='Здравствуйте'+(r.name?', '+r.name:'')+'
   :hi+'Подтверждаю запись: '+whenTxt(r.dk,r.h)+'. Адрес: '+fullAddr()+'. Ждём вас!'}
 function contactBtns(r){const d=phDigits(r.phone);if(d.length<10)return '';return `<a href="tel:+${d}">Позвонить</a>`}
 function waBtn(r){const d=phDigits(r.phone);if(d.length<10)return '';
-  return `<a class="wa" href="https://wa.me/${d}?text=${encodeURIComponent(waText(r))}" target="_blank" rel="noopener">Написать в WhatsApp</a>`}
+  return `<button class="wa" data-maxmsg="${esc(r.id)}">Написать в MAX</button>`}
+async function maxMsg(r){const t=waText(r);let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
+  window.open('https://web.max.ru/','_blank','noopener');
+  toast(ok?'Текст скопирован. В MAX найдите клиента по номеру '+r.phone+' и вставьте сообщение':'Найдите клиента в MAX по номеру '+r.phone+'. Текст: '+t)}
 const NOTIF={tg:'отправлено в Telegram ✓',max:'отправлено в MAX ✓',sms:'отправлено SMS ✓',manual:'напишите или позвоните сами',fail:'не доставлено — позвоните клиенту'};
-function chLine(r){if(r.kind==='manual'||!r.channel)return '';let s='Ответ клиенту: '+(CHN[r.channel]||r.channel).toLowerCase().replace('sms','SMS').replace('telegram','Telegram').replace('whatsapp','WhatsApp');
-  if((r.channel==='tg'||r.channel==='max')&&!r.linked&&r.status==='new')s+=' · клиент ещё не открыл бота'+(N().sms.client?' (тогда уйдёт SMS)':'');
+function chLine(r){if(r.kind==='manual'||!r.channel)return '';let s='Ответ клиенту: '+(CHN[r.channel]||r.channel).toLowerCase().replace('sms','SMS').replace('telegram','Telegram').replace('whatsapp','WhatsApp').replace('max','MAX');
+  if(r.channel==='max'&&!N().max.on&&!r.notified)s+=' (напишите сами)';
+  if((r.channel==='tg'||(r.channel==='max'&&N().max.on))&&!r.linked&&r.status==='new')s+=' · клиент ещё не открыл бота'+(N().sms.client?' (тогда уйдёт SMS)':'');
   if(r.notified&&NOTIF[r.notified])s+=' · '+NOTIF[r.notified];
   return `<span class="chn${r.notified==='fail'?' warn':''}">${CHI[r.channel]||''}${esc(s)}</span>`}
 function reqCard(r){const s=ST[r.status]||ST.new;
   const tg=r.status==='new'?(r.kind==='diag'?'<span class="tag y">Нужен осмотр</span>':'<span class="tag">Новая запись</span>'):r.kind==='manual'&&r.status==='ok'?'<span class="tag m">Записан вручную</span>':`<span class="tag ${s[1]}">${s[0]}</span>`;
-  const manualMsg=r.channel==='wa'||r.channel==='call'||r.notified==='fail'||r.notified==='manual';
+  const manualMsg=r.channel==='wa'||r.channel==='call'||(r.channel==='max'&&!N().max.on)||r.notified==='fail'||r.notified==='manual';
   return `<div class="rq${r.status==='new'?' new':''}" data-id="${esc(r.id)}"><div class="top"><span class="when">${whenTxt(r.dk,r.h)}</span>${tg}</div>
   <span>${esc(r.car)}${r.len>1?` <span class="k">· ${r.len} ч</span>`:''}</span>${r.what?`<span>${r.kind==='diag'?'Диагностика. Симптомы: ':''}${esc(r.what)}</span>`:''}${r.desc?`<span class="k">«${esc(r.desc)}»</span>`:''}
   ${r.price?`<span><span class="k">Ориентир:</span> ${esc(r.price)}</span>`:''}<span><span class="k">Клиент:</span> ${esc(r.name||'Без имени')} · <span class="nw">${esc(r.phone||'—')}</span>${r.sample?' <span class="k">· пример</span>':''}</span>
@@ -439,9 +449,9 @@ function pReq(){const list=(D.reqs||[]).filter(r=>os.filter==='new'?r.status==='
   <div class="ptitle"><h2>Заявки</h2><span>${n?n+' ждут ответа':'Новых заявок нет'}</span></div>
   <div class="filt"><button class="chip" data-f="new" aria-pressed="${os.filter==='new'}">Новые ${n?'('+n+')':''}</button><button class="chip" data-f="ok" aria-pressed="${os.filter==='ok'}">Подтверждённые</button><button class="chip" data-f="all" aria-pressed="${os.filter==='all'}">Все</button></div>
   ${list.length?list.map(reqCard).join(''):`<p class="empty">${os.filter==='new'?'Новых заявок нет. Как только клиент запишется на сайте, она появится здесь.':'Пока пусто'}</p>`}`}
-function demoNotified(r,s){if(r.kind==='manual')return '';if(r.channel==='tg'||r.channel==='max')return r.linked?r.channel:(D.ntf.sms?'sms':'fail');if(r.channel==='sms')return 'sms';return 'manual'}
+function demoNotified(r,s){if(r.kind==='manual')return '';if(r.channel==='max'&&!D.ntf.max)return D.ntf.sms?'sms':'manual';if(r.channel==='tg'||r.channel==='max')return r.linked?r.channel:(D.ntf.sms?'sms':'fail');if(r.channel==='sms')return 'sms';return 'manual'}
 function statusMsg(n,s){const base={ok:'Подтверждено',mv:'Предложено другое время',cancel:'Запись отменена, время освободилось'}[s];
-  const tail={tg:'Клиенту ушло сообщение в Telegram',max:'Клиенту ушло сообщение в MAX',sms:'Клиенту ушло SMS',manual:'Напишите клиенту: кнопка WhatsApp, текст уже готов',fail:'Сообщение не доставлено — позвоните клиенту'}[n];
+  const tail={tg:'Клиенту ушло сообщение в Telegram',max:'Клиенту ушло сообщение в MAX',sms:'Клиенту ушло SMS',manual:'Напишите клиенту: кнопка «Написать в MAX», текст уже готов',fail:'Сообщение не доставлено — позвоните клиенту'}[n];
   return base+(tail?'. '+tail:'')+(DEMO&&n&&n!=='manual'?' (в демо не отправляется)':'')}
 
 // ----- Расписание -----
@@ -500,13 +510,9 @@ function pPr(){return `<div class="ptitle"><h2>Цены</h2><span>Меняютс
   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><button class="ghost" data-newsvc="1">+ Добавить работу</button><button class="ghost" data-reset="1">Вернуть прайс по умолчанию</button></div>`}
 
 // ----- Сайт: оформление и данные -----
-function pWeb(){const u=clientUrl();const t=D.theme||{id:'night',accent:''};const photos=D.photos||[];
+function pWeb(){const u=clientUrl();const photos=D.photos||[];
   return `<div class="ptitle"><h2>Сайт</h2><a class="sbtn" href="./" target="_blank" rel="noopener">Открыть сайт ↗</a></div>
   <div class="form">
-   <div class="sect">Оформление</div>
-   <div class="themes">${THEMES.map(x=>`<button class="thc" data-th="${x.id}" aria-pressed="${t.id===x.id}" style="--pi:${x.pv[1]};--pa:${t.id===x.id&&t.accent?t.accent:x.pv[2]}"><i style="background:${x.pv[0]}"></i><span>${x.name}</span></button>`).join('')}</div>
-   <div><div class="fl" style="margin-bottom:6px">Фирменный цвет (кнопки и акценты)</div>
-   <div class="swatches"><button data-acc="" aria-pressed="${!t.accent}" title="Как в теме" style="background:${(THEMES.find(x=>x.id===t.id)||THEMES[0]).pv[2]}"></button>${ACCENTS.map(c=>`<button data-acc="${c}" aria-pressed="${t.accent===c}" style="background:${c}" aria-label="Цвет ${c}"></button>`).join('')}<input type="color" data-accpick="1" value="${/^#[0-9a-f]{6}$/i.test(t.accent)?t.accent:'#3d6bff'}" aria-label="Свой цвет"></div></div>
    <div class="sect">Логотип</div>
    <div class="logoprev">${D.logo?`<img src="${esc(D.logo)}" alt="Логотип">`:'<span class="note" style="font-size:14px">Без логотипа на сайте показывается название.</span>'}
    <label class="upl">${D.logo?'Заменить':'Загрузить логотип'}<input type="file" accept="image/png,image/jpeg,image/webp" data-up="logo"></label>${D.logo?'<button class="sbtn" data-logodel="1">Убрать</button>':''}</div>
@@ -526,9 +532,9 @@ function pWeb(){const u=clientUrl();const t=D.theme||{id:'night',accent:''};cons
   </div>`}
 
 // ----- Настройки: уведомления, приложение, безопасность -----
-function N(){if(SERVER)return D.notify||{push:0,tg:{},max:{},sms:{},email:{},wa:true,remind:true};const n=D.ntf;
+function N(){if(SERVER)return D.notify||{push:0,tg:{},max:{},sms:{},email:{},maxm:true,remind:true};const n=D.ntf;
   return {push:0,tg:{on:n.tg,user:'privod_zapis_bot',owner:n.tg,link:''},max:{on:n.max,user:'privod_bot',owner:n.max,link:''},
-    sms:{on:n.sms,provider:'smsru',client:n.sms,owner:n.smsOwner,sender:'',login:''},email:{to:n.email||''},wa:n.wa,remind:n.remind}}
+    sms:{on:n.sms,provider:'smsru',client:n.sms,owner:n.smsOwner,sender:'',login:''},email:{to:n.email||''},maxm:n.maxm!==false,remind:n.remind}}
 const b64u8=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);const r=atob(s);return Uint8Array.from(r,c=>c.charCodeAt(0))};
 async function checkPush(){let v='na';try{if('serviceWorker' in navigator&&'PushManager' in window){const reg=await navigator.serviceWorker.getRegistration();const s=reg&&await reg.pushManager.getSubscription();v=s?'on':'off'}}catch(e){}
   if(os.push!==v){os.push=v;if(os.tab==='set'&&authed())renderOwner()}}
@@ -574,8 +580,8 @@ function pSet(){const n=N();if(os.push===null)checkPush();
   <p class="note" style="font-size:14.5px;margin-top:-4px">Включите хотя бы один способ. Можно несколько сразу.</p>
   ${pushBox()}${botBox('tg')}${botBox('max')}${smsBox()}${mailBox()}
   <div class="sect">Ответы клиентам</div>
-  <div class="box nbox"><p class="note" style="font-size:14.5px">Клиент сам выбирает, куда прислать ответ. Когда вы нажимаете «Подтвердить», сайт отправит ему сообщение в Telegram или MAX, а если не получилось — SMS. Для WhatsApp и звонка в заявке будет готовая кнопка.</p>
-   <label class="tgl"><span>WhatsApp<small>Предлагать клиентам. Пишете вы сами — по кнопке с готовым текстом</small></span><input class="sw" type="checkbox" data-flag="wa"${n.wa?' checked':''}></label>
+  <div class="box nbox"><p class="note" style="font-size:14.5px">Клиент сам выбирает, куда прислать ответ. Когда вы нажимаете «Подтвердить», сайт отправит ему сообщение в Telegram или MAX, а если не получилось — SMS. Если бот MAX не подключён или клиент выбрал звонок, в заявке будет кнопка «Написать в MAX» с готовым текстом и «Позвонить».</p>
+   <label class="tgl"><span>MAX без бота<small>Если бот MAX не подключён, всё равно предлагать клиентам MAX. Пишете вы сами — по кнопке с готовым текстом</small></span><input class="sw" type="checkbox" data-flag="maxm"${n.maxm?' checked':''}></label>
    <label class="tgl"><span>Напоминание накануне<small>Днём перед визитом клиенту придёт напоминание (Telegram, MAX или SMS)</small></span><input class="sw" type="checkbox" data-flag="remind"${n.remind?' checked':''}></label></div>
   <div class="sect">Приложение на телефоне</div>${installBox()}
   ${SERVER?`<div class="sect">Часовой пояс</div><select class="inp" data-tz="1">${Object.entries(D.timezones||{}).map(([k,v])=>`<option value="${esc(k)}"${k===D.tz?' selected':''}>${esc(v)}</option>`).join('')}</select>`:''}
@@ -653,8 +659,7 @@ function initOwner(){
     if(ds.reset){if(!confirm('Вернуть стандартный прайс? Ваши цены и добавленные работы пропадут.'))return;os.edit=null;
       act('svc_reset',{},()=>{D.svc=DEF_SVC()},'Прайс вернулся к исходному');return}
     // сайт
-    if(ds.th){act('theme',{id:ds.th,accent:''},()=>{D.theme={id:ds.th,accent:''}},'Тема сайта изменена');return}
-    if(ds.acc!==undefined){const t=D.theme||{id:'night'};act('theme',{id:t.id,accent:ds.acc},()=>{D.theme={id:t.id,accent:ds.acc}},'Цвет сохранён');return}
+    if(ds.maxmsg){const r=(D.reqs||[]).find(x=>String(x.id)===ds.maxmsg);if(r)maxMsg(r);return}
     if(ds.logodel){act('logo_delete',{},()=>{D.logo=null},'Логотип убран');return}
     if(ds.phdel){const i=+ds.phdel;const p=D.photos[i];if(!confirm('Удалить фото с сайта?'))return;act('photo_delete',{f:String(p).split('/').pop()},()=>{D.photos.splice(i,1)},'Фото удалено');return}
     if(ds.phmv){const i=+ds.phmv,d=+ds.dir;const p=D.photos[i];act('photo_move',{f:String(p).split('/').pop(),dir:d},()=>{const j=i+d;[D.photos[i],D.photos[j]]=[D.photos[j],D.photos[i]];return null});return}
@@ -689,9 +694,8 @@ function initOwner(){
     else if(t.dataset.wf){const w={...D.work,[t.dataset.wf]:+t.value};if(w.to<=w.from)w.to=Math.min(24,w.from+1);act('work',w,()=>{Object.assign(D.work,w)},'Сохранено. На сайте уже новое расписание')}
     else if(t.dataset.i){const k=t.dataset.i,v=t.value.trim();const info={...D.info,[k]:v};
       act('info',info,()=>{if(k==='map'&&v&&!okMap(v))fail('Это не ссылка 2ГИС. Скопируйте её в 2ГИС через «Поделиться»');if((k==='name'||k==='phone')&&!v)fail('Название и телефон обязательны');D.info[k]=v},'Сохранено')}
-    else if(t.dataset.accpick){const c=t.value;const th=D.theme||{id:'night'};act('theme',{id:th.id,accent:c},()=>{D.theme={id:th.id,accent:c}},'Цвет сохранён')}
     else if(t.dataset.up){const files=[...t.files];t.value='';if(files.length)upload(t.dataset.up,t.dataset.up==='logo'?files.slice(0,1):files)}
-    else if(t.dataset.flag){const n=N();const p={wa:n.wa,remind:n.remind,[t.dataset.flag]:t.checked};act('flags',p,()=>{D.ntf.wa=p.wa;D.ntf.remind=p.remind})}
+    else if(t.dataset.flag){const n=N();const p={maxm:n.maxm,remind:n.remind,[t.dataset.flag]:t.checked};act('flags',p,()=>{D.ntf.maxm=p.maxm;D.ntf.remind=p.remind})}
     else if(t.dataset.tz){act('tz',{tz:t.value},null,'Часовой пояс сохранён')}
   });
   if(SERVER){
