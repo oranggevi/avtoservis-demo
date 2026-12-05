@@ -225,11 +225,40 @@ function paintAbout(){const sec=$('#aboutSec');if(!sec)return;const a=(D.info.ab
   el.innerHTML=(a?`<p>${esc(a)}</p>`:'')+(ph.length?`<div class="gal">${ph.slice(0,8).map(s=>`<img src="${esc(s)}" alt="Фото сервиса" loading="lazy">`).join('')}</div>`:'')}
 function demoThemes(){const e=$('#demoTheme');if(!e)return;e.innerHTML='Тема: '+THEMES.map(t=>`<button data-dt="${t.id}" aria-pressed="${(D.theme||{}).id===t.id}">${t.name}</button>`).join('')}
 const VIEWS={car,work,diag,day,time,contact,done,status};
+// ---------- анимации ----------
+const CALM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ORDER=['car','work','diag','day','time','contact','done','status'];
+let shownScr=null,shownTot=null;
+function animateStep(prev){const w=$('#w');
+  w.classList.remove('go-f','go-b','still');
+  if(prev===null)return;
+  if(prev===st.scr){w.classList.add('still');return}
+  void w.offsetWidth;w.classList.add(ORDER.indexOf(st.scr)>=ORDER.indexOf(prev)?'go-f':'go-b');
+  const bar=w.querySelector('.wzbar i');const p=STEPS[prev];
+  if(bar&&p&&!CALM){const to=bar.style.width;bar.style.transition='none';bar.style.width=p*20+'%';void bar.offsetWidth;bar.style.transition='';bar.style.width=to}}
+function animateTotal(){const el=$('#w .tot');if(!el||!/\d/.test(el.textContent)){shownTot=null;return}
+  const c=calc();const from=shownTot;shownTot={lo:c.lo,hi:c.hi};
+  if(!from||CALM||(from.lo===c.lo&&from.hi===c.hi))return;
+  const t0=performance.now(),T=450;
+  (function f(t){const k=Math.min(1,Math.max(0,(t-t0)/T)),e=1-Math.pow(1-k,3);
+    el.textContent=rng(Math.round((from.lo+(c.lo-from.lo)*e)/100)*100,Math.round((from.hi+(c.hi-from.hi)*e)/100)*100);
+    if(k<1)requestAnimationFrame(f);else el.textContent=rng(c.lo,c.hi)})(t0)}
+function popEl(sel,cls){cls=cls||'pop';const e=$('#w').querySelector(sel);if(e){e.classList.remove(cls);void e.offsetWidth;e.classList.add(cls)}}
+function initMotion(){
+  const car=$('.car');if(car){const b=car.querySelector('.body');
+    if(b)b.addEventListener('animationend',e=>{if(e.animationName==='drive')car.classList.add('parked')});
+    car.addEventListener('click',()=>{if(CALM)return;car.classList.remove('parked');
+      car.querySelectorAll('.body,.whl,.speed,.hl').forEach(x=>{x.style.animation='none';x.getBoundingClientRect();x.style.animation=''})})}
+  const els=[...$$('main .sec'),...$$('.tiles,.steps,.contacts,.cta')];
+  els.forEach(e=>e.classList.add('rv'));
+  if(CALM||!('IntersectionObserver' in window)){els.forEach(e=>e.classList.add('in'));return}
+  const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}}),{rootMargin:'0px 0px -8% 0px'});
+  els.forEach(e=>io.observe(e))}
 function renderClient(){paintInfo();document.title=(D.info.name||'Автосервис')+': запись онлайн';
   if(!(st.scr in VIEWS))st.scr='car';
   if(st.scr==='contact'&&(st.slot===null||!fits(st.day,st.slot))){st.scr='time';st.slot=null}
   if(st.scr==='time'&&!clientDays().some(d=>dk(d)===st.day))st.scr='day';
-  $('#w').innerHTML=VIEWS[st.scr]();
+  const prevScr=shownScr;$('#w').innerHTML=VIEWS[st.scr]();shownScr=st.scr;animateStep(prevScr);animateTotal();
   const f=firstFree();$('#freeTop').textContent=f?'Ближайшее свободное окно: '+whenTxt(f.k,f.h):'Свободных окон пока нет';
   const c=K();$('#tilesNote').textContent='Цены для '+carName()+', примерные';
   const pops=live().filter(s=>s.pop);const show=pops.concat(live().filter(s=>!s.pop)).slice(0,6);
@@ -239,7 +268,7 @@ async function refreshPublic(){if(!SERVER)return;try{const j=await api('public')
 
 async function send(){
   if(st.slot===null){st.scr='time';renderClient();return}
-  if(phDigits(st.phone).length!==11){st.err='Укажите телефон полностью, например +7 900 123-45-67';renderClient();$('#phone').focus();return}
+  if(phDigits(st.phone).length!==11){st.err='Укажите телефон полностью, например +7 900 123-45-67';renderClient();$('#phone').focus();popEl('#phone','shake');return}
   const c=calc();const dg=st.mode==='diag';
   if(DEMO){D=load();if(!fits(st.day,st.slot)){st.slot=null;st.scr='time';renderClient();toast('Это время только что заняли, выберите другое');return}
     const tok='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -258,6 +287,7 @@ async function send(){
   st.busy=false;renderClient()}
 
 function initClient(){
+  initMotion();
   if(DEMO){$('#demobar').hidden=false;$('#demoFoot').hidden=false}
   const w=$('#w');
   const go=()=>{renderClient();const r=w.getBoundingClientRect();if(r.top<0||r.top>innerHeight*.6)w.scrollIntoView({block:'start'})};
@@ -265,12 +295,12 @@ function initClient(){
     if(b.dataset.go){const g=b.dataset.go;if(b.dataset.mode)st.mode=b.dataset.mode;if(g==='diag')st.mode='diag';if(g==='work')st.mode='list';
       if(g==='car'&&(st.scr==='status'||st.scr==='done')){st.mode='list';st.z=null;st.slot=null;try{history.replaceState(null,'',location.pathname)}catch(x){}}
       st.scr=g;st.err='';if(g==='day')refreshPublic();go();return}
-    if(b.dataset.s){const id=b.dataset.s;st.sel.has(id)?st.sel.delete(id):st.sel.add(id);renderClient();return}
+    if(b.dataset.s){const id=b.dataset.s;st.sel.has(id)?st.sel.delete(id):st.sel.add(id);renderClient();popEl('.chip[data-s="'+CSS.escape(id)+'"]');return}
     if(b.dataset.more){st.more=!st.more;renderClient();return}
-    if(b.dataset.y){const i=+b.dataset.y;st.sym.has(i)?st.sym.delete(i):st.sym.add(i);renderClient();return}
+    if(b.dataset.y){const i=+b.dataset.y;st.sym.has(i)?st.sym.delete(i):st.sym.add(i);renderClient();popEl('[data-y="'+i+'"]');return}
     if(b.dataset.d){st.day=b.dataset.d;st.slot=null;st.scr='time';go();return}
     if(b.dataset.h){st.slot=+b.dataset.h;st.err='';st.scr='contact';go();return}
-    if(b.dataset.ch){st.ch=b.dataset.ch;renderClient();return}
+    if(b.dataset.ch){st.ch=b.dataset.ch;renderClient();popEl('[data-ch="'+st.ch+'"]');return}
     if(b.dataset.send){if(!st.busy)send();return}
     if(b.dataset.z){loadStatus(b.dataset.z);w.scrollIntoView({block:'nearest'});return}
     if(b.dataset.zre){loadStatus(st.z);return}
