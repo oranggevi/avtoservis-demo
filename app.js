@@ -56,11 +56,11 @@ const DEMO_PAGE={
     tags:['Ходовая','Автоэлектрика','Корейские и японские авто','ТО по регламенту']},
   // работы подписываем видом работ, понятным без знания машин; before — необязательное фото «до»
   works:[
-    {kind:'Сварка',text:'Заварили прогнивший порог. После покраски шва не видно',photo:'',before:''},
-    {kind:'Покраска',text:'Перекрасили крыло и дверь — цвет один в один с машиной',photo:'',before:''},
-    {kind:'Рихтовка',text:'Убрали вмятину на двери, деталь менять не пришлось',photo:'',before:''},
-    {kind:'Ходовая',text:'Машина перестала стучать на ямах и уводить в сторону',photo:'',before:''},
-    {kind:'Двигатель и ТО',text:'Плановое обслуживание: масло, фильтры, проверка узлов',photo:'',before:''}],
+    {kind:'Сварка',text:'Заварили прогнивший порог. После покраски шва не видно',photo:'demo-img/work-weld.jpg',before:''},
+    {kind:'Покраска',text:'Перекрасили крыло и дверь — цвет один в один с машиной',photo:'demo-img/work-paint.jpg',before:''},
+    {kind:'Рихтовка',text:'Убрали вмятину на капоте, деталь менять не пришлось',photo:'demo-img/work-body.jpg',before:''},
+    {kind:'Ходовая',text:'Машина перестала стучать на ямах и уводить в сторону',photo:'demo-img/work-susp.jpg',before:''},
+    {kind:'Двигатель и ТО',text:'Плановое обслуживание: масло, фильтры, проверка узлов',photo:'demo-img/work-engine.jpg',before:''}],
   reviews:[
     {name:'Андрей',car:'Hyundai Solaris',stars:5,text:'Стучало спереди, в другом сервисе насчитали замену всей подвески. Здесь поменяли две стойки стабилизатора, и всё. Старые детали отдали.'},
     {name:'Ольга',car:'Kia Rio',stars:5,text:'Записалась онлайн вечером, утром приехала к своему времени. ТО сделали за час, цена совпала с той, что была на сайте.'},
@@ -73,6 +73,8 @@ const DEMO_PAGE={
     {q:'Как оплатить?',a:'Наличными, картой или переводом. Даём заказ-наряд с перечнем работ и деталей.'}]};
 
 const clone=o=>JSON.parse(JSON.stringify(o));
+// фото для демо (Unsplash, бесплатная лицензия): карусель на первом экране; в рабочей версии мастер загружает свои
+const DEMO_PHOTOS=['demo-img/hero-1.jpg','demo-img/hero-2.jpg','demo-img/hero-3.jpg','demo-img/hero-4.jpg'];
 
 // ---------- хранилище ----------
 const KEY='avtoservis-demo-v4';
@@ -82,14 +84,17 @@ function defaults(){
   const ds=upcoming(work);const a=dk(ds[0]),b=dk(ds[1]||ds[0]);
   return {v:4,info:{name:'Привод',city:'Москва',addr:'ул. Заводская, 12, бокс 4',phone:'8 900 000-00-00',map:'',about:''},
     svc:DEF_SVC(),diag:800,work,dayoff:[],blocked:{},samples:true,auth:false,hideInstall:false,fromUrl:'',
-    theme:{id:'night',accent:''},logo:null,photos:[],page:clone(DEMO_PAGE),tz:'Europe/Moscow',
+    theme:{id:'night',accent:''},logo:null,photos:[...DEMO_PHOTOS],demoImg:1,page:clone(DEMO_PAGE),tz:'Europe/Moscow',
     ntf:{tg:true,max:false,sms:true,smsOwner:false,email:'',maxm:true,remind:true},
     reqs:[
      {id:'s1',token:'s1',kind:'list',dk:a,h:10,len:1,car:'Hyundai Solaris, 2016',what:'Замена масла; Замена фильтров',price:'5 200–9 000 ₽',name:'Андрей',phone:'+7 900 111-22-33',status:'new',channel:'sms',notified:'',sample:1,ts:Date.now()-3600e3},
      {id:'s2',token:'s2',kind:'diag',dk:b,h:15,len:1,car:'Volkswagen Polo, 2012',what:'Стук или скрип, посторонний шум',desc:'Стучит спереди справа на неровностях, примерно месяц',price:'900–1 600 ₽',name:'Ольга',phone:'+7 900 444-55-66',status:'new',channel:'tg',linked:true,notified:'',sample:1,ts:Date.now()-7200e3},
      {id:'s3',token:'s3',kind:'list',dk:a,h:14,len:1,car:'Lada Granta, 2019',what:'Тормозные колодки',price:'2 700–4 700 ₽',name:'Сергей',phone:'+7 900 777-88-99',status:'ok',channel:'max',notified:'manual',sample:1,ts:Date.now()-86400e3}
     ]}}
-function load(){try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);if(o&&o.v===4&&o.info&&Array.isArray(o.reqs)&&Array.isArray(o.svc)&&o.work){if(!o.page)o.page=clone(DEMO_PAGE);return o}}}catch(e){}return defaults()}
+function load(){try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);if(o&&o.v===4&&o.info&&Array.isArray(o.reqs)&&Array.isArray(o.svc)&&o.work){if(!o.page)o.page=clone(DEMO_PAGE);
+    // у тех, кто открывал демо раньше, фото не было: добавляем один раз
+    if(!o.demoImg){if(!o.photos||!o.photos.length)o.photos=[...DEMO_PHOTOS];(o.page.works||[]).forEach(w=>{const d=DEMO_PAGE.works.find(x=>x.kind===w.kind);if(d&&!w.photo)w.photo=d.photo});o.demoImg=1}
+    return o}}}catch(e){}return defaults()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('В браузере закончилось место для демо-данных. Удалите часть фото.')}}
 let D=SERVER?(BOOT.state||{}):load();
 function seedPhone(){if(!D.samples||D.phMade)return;const NM=['Олег','Марина','Игорь','Виктор','Анна','Дмитрий','Елена'];let j=0;
