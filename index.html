@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css?v=9369b86f">
+<link rel="stylesheet" href="site.css?v=d825e1a1">
 </head>
 <body data-mode="client">
 <script type="application/json" id="boot">{"server":0,"catalog":{"services":[["oil","Замена масла",900,[3200,5500],0.5,1],["pads","Тормозные колодки",1400,[2200,5000],0.75,1],["susp","Диагностика ходовой",800,[0,0],0.5,1],["align","Развал-схождение",2000,[0,0],0.75,1],["filt","Замена фильтров",700,[1300,2900],0.5,1],["rpad","Задние колодки",1600,[2000,4500],1,0],["disc","Передние диски и колодки",3200,[6500,14000],1.5,0],["fluid","Тормозная жидкость",1200,[600,1200],0.5,0],["plug","Свечи зажигания",1200,[1600,4000],0.75,0],["stab","Стойки стабилизатора",1400,[1600,4000],0.75,0],["ball","Шаровая опора",1800,[1500,4500],1,0],["silent","Сайлентблоки рычага",2500,[1800,5000],1.5,0],["tie","Рулевой наконечник",1200,[1000,3000],0.75,0],["shock","Передние амортизаторы",4000,[7000,18000],2,0],["comp","Компьютерная диагностика",1200,[0,0],0.5,0],["bat","Замена аккумулятора",500,[6000,14000],0.25,0]],"brands":{"Lada":[0.85,0.7],"Chery":[1,1],"Chevrolet":[0.95,0.95],"Ford":[1,1.05],"Geely":[1,1.05],"Haval":[1.05,1.1],"Hyundai":[1,1],"Kia":[1,1],"Nissan":[1,1.05],"Renault":[1,1],"Skoda":[1,1.1],"Toyota":[1.05,1.15],"Volkswagen":[1,1.1],"Honda":[1.1,1.2],"Mazda":[1.1,1.2],"Mitsubishi":[1.1,1.15],"Subaru":[1.2,1.3],"Volvo":[1.3,1.5],"Audi":[1.4,1.7],"BMW":[1.5,1.8],"Mercedes-Benz":[1.5,1.8],"Lexus":[1.4,1.6],"Другая марка":[1.1,1.2]},"symptoms":["Стук или скрип","Вибрация на руле","Тянет в сторону","Горит лампа","Плохо тормозит","Не заводится","Посторонний шум","Течёт жидкость"],"themes":[{"id":"night","name":"Ночной гараж","accent":"#3d6bff"},{"id":"light","name":"Светлый сервис","accent":"#e5482f"},{"id":"workshop","name":"Мастерская","accent":"#f5b700"}],"timezones":{"Europe/Kaliningrad":"Калининград (МСК−1)","Europe/Moscow":"Москва (МСК)","Europe/Samara":"Самара (МСК+1)","Asia/Yekaterinburg":"Екатеринбург (МСК+2)","Asia/Omsk":"Омск (МСК+3)","Asia/Novosibirsk":"Новосибирск (МСК+4)","Asia/Krasnoyarsk":"Красноярск (МСК+4)","Asia/Irkutsk":"Иркутск (МСК+5)","Asia/Yakutsk":"Якутск (МСК+6)","Asia/Vladivostok":"Владивосток (МСК+7)","Asia/Magadan":"Магадан (МСК+8)","Asia/Kamchatka":"Камчатка (МСК+9)"}}}</script>
@@ -28,7 +28,7 @@
 
 <header class="top" id="top"><div class="wrap">
   <a class="brand" href="#home"><span class="mark"><img id="logoImg" alt="" hidden><span data-letter aria-hidden="true"></span></span><span data-info="name"></span></a>
-  <nav class="links" aria-label="Разделы"><a href="#services">Услуги</a><a href="#master">О мастере</a><a href="#reviews">Отзывы</a><a href="#contacts">Контакты</a></nav>
+  <nav class="links" aria-label="Разделы"><a href="#services">Услуги</a><a href="#works">Работы</a><a href="#master">О мастере</a><a href="#reviews">Отзывы</a><a href="#contacts">Контакты</a></nav>
   <div class="tr">
     <a class="tel" data-tel data-info="phone"></a>
     <a class="pill acc" data-book href="#zapis">Записаться</a>
@@ -116,6 +116,13 @@
   <p class="note rv">Цены за работу. Точную сумму с деталями видно при записи, после выбора машины.</p>
 </section>
 
+<section class="sec" id="works" hidden>
+  <div class="sh rv"><h2>Наши работы</h2></div>
+  <p class="note rv" id="worksNote">Что умеем — на примерах из нашего бокса</p>
+  <div class="gal rv d1" id="gal"></div>
+  <div class="rnav" data-for="gal"><button class="ab" data-rv="-1" aria-label="Работы назад"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><span class="rdots"></span><button class="ab" data-rv="1" aria-label="Работы вперёд"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
+</section>
+
 <section class="sec" id="master" hidden>
   <div class="mcard rv">
     <div class="mph" id="mPhoto"><span class="mini" id="mInit" aria-hidden="true"></span></div>
@@ -134,7 +141,7 @@
 <section class="sec" id="reviews" hidden>
   <div class="sh rv"><h2>Отзывы</h2><span class="rate" id="rate"></span></div>
   <div class="revs" id="revs"></div>
-  <div class="rnav"><button class="ab" data-rv="-1" aria-label="Предыдущие отзывы"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><span class="rdots" id="rdots"></span><button class="ab" data-rv="1" aria-label="Следующие отзывы"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
+  <div class="rnav" data-for="revs"><button class="ab" data-rv="-1" aria-label="Отзывы назад"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><span class="rdots"></span><button class="ab" data-rv="1" aria-label="Отзывы вперёд"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
 </section>
 
 <section class="sec" id="faq" hidden>
@@ -186,7 +193,7 @@
 </div>
 
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=9369b86f"></script>
-<script src="site.js?v=9369b86f"></script>
+<script src="app.js?v=d825e1a1"></script>
+<script src="site.js?v=d825e1a1"></script>
 </body>
 </html>
