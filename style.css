@@ -1,31 +1,17 @@
-/* Стили сайта записи и кабинета мастера. Три темы оформления задаются переменными:
-   night — «Ночной гараж», light — «Светлый сервис», workshop — «Мастерская».
-   Акцентный цвет владелец может поменять в кабинете — он подставляется в --acc. */
-:root,[data-theme=night]{color-scheme:dark;
- --bg:#07090f;--panel:#10141f;--card:#0c1019;--side:#0b0e16;--line:#222a40;--line2:#263052;--hov:#161c2c;--btn2:#222838;
- --ink:#eef1f8;--mut:#aab2c4;--dim:#8c95a9;--acc:#3d6bff;--on-acc:#fff;--main:#fff;--main-ink:#0b0f1c;
+/* Кабинет мастера: тот же тёмный «стеклянный» стиль, что и сайт для клиентов.
+   Фирменный цвет выбирается при установке и подставляется в --acc. */
+:root{color-scheme:dark;
+ --bg:#05070d;--panel:rgba(255,255,255,.045);--card:rgba(255,255,255,.035);--side:rgba(7,9,16,.86);--line:rgba(255,255,255,.085);--line2:rgba(255,255,255,.15);--hov:rgba(255,255,255,.07);--btn2:rgba(255,255,255,.09);
+ --ink:#f3f5fa;--mut:#a3abbd;--dim:#7d869a;--acc:#3d8bff;--on-acc:#fff;--main:#fff;--main-ink:#0b0f1c;
  --green:#3ddc84;--yel:#ffc72c;--red:#ff8a7a;
- --fh:Unbounded,Manrope,sans-serif;--hcase:uppercase;--hw:700;--r:1;--shadow:none;
- --cta:radial-gradient(120% 140% at 100% 0%,color-mix(in srgb,var(--acc) 62%,#000),#0e1427 60%);--cta-ink:#fff}
-[data-theme=light]{color-scheme:light;
- --bg:#f6f4f0;--panel:#fff;--card:#fff;--side:#fff;--line:#e7e2d9;--line2:#d8d1c4;--hov:#f1ece4;--btn2:#eee9e1;
- --ink:#1e1c19;--mut:#5c574f;--dim:#6f695f;--acc:#e5482f;--on-acc:#fff;--main:#1e1c19;--main-ink:#fff;
- --green:#14864a;--yel:#e0a400;--red:#c3311c;
- --fh:Manrope,system-ui,sans-serif;--hcase:none;--hw:800;--r:1.15;--shadow:0 1px 2px rgba(40,30,10,.06),0 8px 24px rgba(40,30,10,.06);
- --cta:#1e1c19;--cta-ink:#fff}
-[data-theme=workshop]{color-scheme:dark;
- --bg:#151618;--panel:#1f2125;--card:#1a1c1f;--side:#111214;--line:#2e3136;--line2:#3b3f46;--hov:#292c31;--btn2:#2d3035;
- --ink:#f2efe7;--mut:#bcb7ab;--dim:#959083;--acc:#f5b700;--on-acc:#151618;--main:#f2efe7;--main-ink:#151618;
- --green:#5fd28a;--yel:#f5b700;--red:#ff8d74;
- --fh:'Russo One',Manrope,sans-serif;--hcase:uppercase;--hw:400;--r:.45;--shadow:none;
- --cta:repeating-linear-gradient(-45deg,#1f2125 0 22px,#25272b 22px 44px);--cta-ink:#f2efe7}
-:root{--acc-soft:color-mix(in srgb,var(--acc) 15%,transparent);--acc-line:color-mix(in srgb,var(--acc) 40%,var(--line));
- --acc-txt:color-mix(in srgb,var(--acc) 62%,var(--ink))}
-[data-theme=light]{--acc-txt:color-mix(in srgb,var(--acc) 85%,#000)}
+ --fh:Inter,system-ui,sans-serif;--hcase:none;--hw:800;--r:1.25;--shadow:0 14px 40px rgba(0,0,0,.28);
+ --acc-soft:color-mix(in srgb,var(--acc) 15%,transparent);--acc-line:color-mix(in srgb,var(--acc) 40%,var(--line));
+ --acc-txt:color-mix(in srgb,var(--acc) 50%,#fff)}
 
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:radial-gradient(900px 520px at 70% -220px,color-mix(in srgb,var(--acc) 26%,transparent),transparent 70%) fixed,var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{letter-spacing:-.03em}
 h1,h2,h3{font-family:var(--fh);font-weight:var(--hw);text-transform:var(--hcase);line-height:1.1;margin:0;text-wrap:balance}
 [data-theme=light] h1{letter-spacing:-.02em}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
@@ -370,3 +356,40 @@ a.cbtn:hover{border-color:var(--acc)}
 .bkinfo{display:grid;gap:4px;font-size:14.5px}
 .bkinfo .k{color:var(--dim)}
 @media(max-width:520px){.sr.bkp{grid-template-columns:0 minmax(0,1fr);gap:0}.sr.bkp>span:first-child{display:none}.sr.bkp .addform{grid-column:1/-1}}
+
+/* ===== новый вид кабинета: стекло, мягкие тени ===== */
+.side{backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.mtop,.bnav{backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.box,.rq,.sched{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.025));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.tab[aria-current=page]{background:linear-gradient(90deg,var(--acc-soft),rgba(255,255,255,.04));color:var(--ink);box-shadow:inset 2px 0 0 var(--acc)}
+.inp{background:rgba(0,0,0,.35)}
+.inp:focus{border-color:var(--acc);outline:none;box-shadow:0 0 0 3px var(--acc-soft)}
+.chip{background:rgba(255,255,255,.04)}
+.main.b{box-shadow:0 10px 30px -10px var(--acc)}
+.acts .p{box-shadow:0 8px 22px -10px var(--acc)}
+.lt,.appicon{box-shadow:0 8px 24px -8px var(--acc)}
+.ptitle h2{font-size:26px}
+.toast{background:#fff;color:#0b0f1c}
+
+/* ===== Мой сайт ===== */
+.wsecs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 18px;padding-bottom:2px}
+.wsecs::-webkit-scrollbar{display:none}
+.wsecs .chip{flex:none;white-space:nowrap;min-height:40px;border-radius:99px}
+.lst{padding:0;overflow:hidden}
+.lrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.lrow:not(:has(.lth)){grid-template-columns:minmax(0,1fr) auto}
+.lrow:last-child,.lform:last-child{border-bottom:0}
+.lrow b{display:block;line-height:1.3}
+.lrow small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--mut);font-size:13.5px}
+.lth{width:58px;height:58px;border-radius:14px;object-fit:cover;background:repeating-linear-gradient(45deg,rgba(255,255,255,.04) 0 6px,transparent 6px 12px);border:1px solid var(--line);display:block}
+.lbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.lbtns .sbtn{min-height:36px}
+.lform{display:grid;gap:12px;padding:16px;border-bottom:1px solid var(--line);background:var(--acc-soft);animation:up .25s both}
+.box.lform{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.025))}
+.lform .acts{margin-top:2px}
+.imgf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}
+.imgf img{width:84px;height:84px;object-fit:cover;border-radius:14px;border:1px solid var(--line2)}
+.imgf .upl{min-height:44px;font-size:14.5px}
+.facts{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;margin-top:4px}
+.swatches button{width:40px;height:40px}
+@media(max-width:520px){.lrow{grid-template-columns:auto minmax(0,1fr)}.lrow .lbtns{grid-column:1/-1;justify-content:flex-start}.lrow:not(:has(.lth)) .lbtns{grid-column:auto}.facts{grid-template-columns:78px minmax(0,1fr)}}

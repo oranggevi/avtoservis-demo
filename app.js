@@ -18,8 +18,8 @@ const BR=CAT.brandK||(CAT.brands&&!Array.isArray(CAT.brands)?CAT.brands:{Kia:[1,
 const SY=CAT.symptoms||[];
 const DEF_SVC=()=>(CAT.services||[]).map(([id,n,l,p,h,pop])=>({id,n,l,p:[...p],h,pop:!!pop,on:true}));
 const THEMES=[{id:'night',name:'Ночной гараж',pv:['#07090f','#eef1f8','#3d6bff']},{id:'light',name:'Светлый сервис',pv:['#f6f4f0','#1e1c19','#e5482f']},{id:'workshop',name:'Мастерская',pv:['#151618','#f2efe7','#f5b700']}];
-const ACC_N=['Синий','Красный','Жёлтый','Зелёный','Фиолетовый','Голубой','Оранжевый','Малиновый'];
-const ACCENTS=['#3d6bff','#e5482f','#f5b700','#14864a','#7c4dff','#0096c7','#ff6b00','#d6336c'];
+const ACC_N=['Синий','Оранжевый','Красный','Зелёный','Фиолетовый'];
+const ACCENTS=['#3d8bff','#ff9a1f','#ff4a5a','#22c77a','#8b6cff'];
 const WD=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
 const WORDER=[1,2,3,4,5,6,0];
 const DURS=[.25,.5,.75,1,1.5,2,2.5,3,4,5,6,8];
@@ -46,6 +46,34 @@ const rng=(a,b)=>a===b?rub(a):a.toLocaleString('ru-RU')+'–'+rub(b);
 const dur=h=>{const m=Math.round(h*60/5)*5;const a=Math.floor(m/60),b=m%60;return (a?a+' ч':'')+(a&&b?' ':'')+(b?b+' мин':'')};
 const num=(v,def=0)=>{const n=Math.round(+String(v).replace(/\s/g,'').replace(',','.'));return Number.isFinite(n)&&n>=0?n:def};
 
+// пример наполнения визитки для демо (в рабочей версии мастер заполняет сам в «Мой сайт»)
+const DEMO_PAGE={
+  tagline:'Ремонт без сюрпризов в чеке: сначала цена, потом работа',
+  posts:2,rating:'4,9',
+  master:{name:'Алексей Кузнецов',role:'Мастер и владелец сервиса',photo:'',
+    text:'Чиню машины с 2012 года. Начинал в дилерском центре, потом открыл свой бокс, чтобы работать по-честному: сначала называю цену, потом делаю. Не меняю то, что ещё послужит, и всегда показываю снятые детали.',
+    facts:[{n:14,t:'лет чиню машины'},{n:3200,suf:'+',t:'машин отремонтировал'},{n:6,t:'месяцев гарантии'}],
+    tags:['Ходовая','Автоэлектрика','Корейские и японские авто','ТО по регламенту']},
+  // работы подписываем видом работ, понятным без знания машин; before — необязательное фото «до»
+  works:[
+    {kind:'Сварка',text:'Заварили прогнивший порог. После покраски шва не видно',photo:'',before:''},
+    {kind:'Покраска',text:'Перекрасили крыло и дверь — цвет один в один с машиной',photo:'',before:''},
+    {kind:'Рихтовка',text:'Убрали вмятину на двери, деталь менять не пришлось',photo:'',before:''},
+    {kind:'Ходовая',text:'Машина перестала стучать на ямах и уводить в сторону',photo:'',before:''},
+    {kind:'Двигатель и ТО',text:'Плановое обслуживание: масло, фильтры, проверка узлов',photo:'',before:''}],
+  reviews:[
+    {name:'Андрей',car:'Hyundai Solaris',stars:5,text:'Стучало спереди, в другом сервисе насчитали замену всей подвески. Здесь поменяли две стойки стабилизатора, и всё. Старые детали отдали.'},
+    {name:'Ольга',car:'Kia Rio',stars:5,text:'Записалась онлайн вечером, утром приехала к своему времени. ТО сделали за час, цена совпала с той, что была на сайте.'},
+    {name:'Сергей',car:'Lada Vesta',stars:5,text:'Садился аккумулятор, два раза меняли его в других местах. Тут нашли утечку через плафон багажника. Полгода всё нормально.'},
+    {name:'Марина',car:'Volkswagen Polo',stars:4,text:'Колодки и диски поменяли аккуратно. Деталь пришлось ждать до следующего дня, но предупредили заранее.'}],
+  faq:[
+    {q:'Можно со своими запчастями?',a:'Да. Гарантию на работу даём в любом случае, на сами детали — если покупали у нас.'},
+    {q:'Сколько ждать запись?',a:'Обычно есть окно на завтра или послезавтра. Свободное время видно сразу при записи.'},
+    {q:'Что если найдёте ещё поломку?',a:'Остановимся и позвоним. Скажем, что нашли и сколько стоит. Решаете вы.'},
+    {q:'Как оплатить?',a:'Наличными, картой или переводом. Даём заказ-наряд с перечнем работ и деталей.'}]};
+
+const clone=o=>JSON.parse(JSON.stringify(o));
+
 // ---------- хранилище ----------
 const KEY='avtoservis-demo-v4';
 function upcoming(work){const out=[];const d=tomorrow();for(let i=0;i<work.ahead;i++){if(work.days.includes(d.getDay()))out.push(new Date(d));d.setDate(d.getDate()+1)}return out}
@@ -54,14 +82,14 @@ function defaults(){
   const ds=upcoming(work);const a=dk(ds[0]),b=dk(ds[1]||ds[0]);
   return {v:4,info:{name:'Привод',city:'Москва',addr:'ул. Заводская, 12, бокс 4',phone:'8 900 000-00-00',map:'',about:''},
     svc:DEF_SVC(),diag:800,work,dayoff:[],blocked:{},samples:true,auth:false,hideInstall:false,fromUrl:'',
-    theme:{id:'night',accent:''},logo:null,photos:[],tz:'Europe/Moscow',
+    theme:{id:'night',accent:''},logo:null,photos:[],page:clone(DEMO_PAGE),tz:'Europe/Moscow',
     ntf:{tg:true,max:false,sms:true,smsOwner:false,email:'',maxm:true,remind:true},
     reqs:[
      {id:'s1',token:'s1',kind:'list',dk:a,h:10,len:1,car:'Hyundai Solaris, 2016',what:'Замена масла; Замена фильтров',price:'5 200–9 000 ₽',name:'Андрей',phone:'+7 900 111-22-33',status:'new',channel:'sms',notified:'',sample:1,ts:Date.now()-3600e3},
      {id:'s2',token:'s2',kind:'diag',dk:b,h:15,len:1,car:'Volkswagen Polo, 2012',what:'Стук или скрип, посторонний шум',desc:'Стучит спереди справа на неровностях, примерно месяц',price:'900–1 600 ₽',name:'Ольга',phone:'+7 900 444-55-66',status:'new',channel:'tg',linked:true,notified:'',sample:1,ts:Date.now()-7200e3},
      {id:'s3',token:'s3',kind:'list',dk:a,h:14,len:1,car:'Lada Granta, 2019',what:'Тормозные колодки',price:'2 700–4 700 ₽',name:'Сергей',phone:'+7 900 777-88-99',status:'ok',channel:'max',notified:'manual',sample:1,ts:Date.now()-86400e3}
     ]}}
-function load(){try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);if(o&&o.v===4&&o.info&&Array.isArray(o.reqs)&&Array.isArray(o.svc)&&o.work)return o}}catch(e){}return defaults()}
+function load(){try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);if(o&&o.v===4&&o.info&&Array.isArray(o.reqs)&&Array.isArray(o.svc)&&o.work){if(!o.page)o.page=clone(DEMO_PAGE);return o}}}catch(e){}return defaults()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('В браузере закончилось место для демо-данных. Удалите часть фото.')}}
 let D=SERVER?(BOOT.state||{}):load();
 function seedPhone(){if(!D.samples||D.phMade)return;const NM=['Олег','Марина','Игорь','Виктор','Анна','Дмитрий','Елена'];let j=0;
@@ -337,7 +365,7 @@ function initClient(){
 // =====================================================================
 // КАБИНЕТ МАСТЕРА
 // =====================================================================
-const os={tab:'req',filter:'new',day:null,lstep:'login',set:false,add:null,edit:null,bk:null,bkm:null,mvDay:null,push:null,sent:null,resetFile:false};
+const os={tab:'req',filter:'new',day:null,lstep:'login',set:false,add:null,edit:null,bk:null,bkm:null,mvDay:null,push:null,sent:null,resetFile:false,wsec:'home',le:null,dr:null,md:null};
 const IC={
  req:SVG('<path d="M4 5h16v11H8l-4 4z"/>',22),
  sch:SVG('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',22),
@@ -347,7 +375,7 @@ const IC={
  site:SVG('<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',22),
  bell:SVG('<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/>'),
  mail:SVG('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>')};
-const TABS=[['req','Заявки'],['sch','Расписание'],['pr','Цены'],['web','Сайт'],['set','Настройки']];
+const TABS=[['req','Заявки'],['sch','Расписание'],['pr','Цены'],['web','Мой сайт'],['set','Настройки']];
 const newCount=()=>(D.reqs||[]).filter(r=>r.status==='new').length;
 const ST={new:['Новая',''],ok:['Подтверждена','g'],mv:['Предложено другое время','m'],cancel:['Отменена','x']};
 const clientUrl=()=>SERVER&&D.site?D.site:(()=>{try{return new URL('./',location.href).href}catch(e){return ''}})();
@@ -377,8 +405,7 @@ function renderLogin(){const L=$('#login');const tzs=BOOT.timezones||{};const s=
     <div class="g2"><label class="fl">Город<input class="inp" id="sCity" maxlength="40"></label><label class="fl">Телефон<input class="inp" id="sPhone" type="tel" maxlength="30"></label></div>
     <label class="fl">Адрес (улица, дом, бокс)<input class="inp" id="sAddr" maxlength="120"></label>
     <label class="fl">Часовой пояс<select class="inp" id="sTz">${Object.entries(tzs).map(([k,v])=>`<option value="${esc(k)}"${k==='Europe/Moscow'?' selected':''}>${esc(v)}</option>`).join('')}</select></label>
-    <div class="g2"><label class="fl">Оформление сайта<select class="inp" id="sTheme">${THEMES.map(x=>`<option value="${x.id}">${x.name}</option>`).join('')}</select></label>
-    <label class="fl">Фирменный цвет<select class="inp" id="sAcc"><option value="">Как в оформлении</option>${ACCENTS.map((c,i)=>`<option value="${c}">${ACC_N[i]}</option>`).join('')}</select></label></div>
+    <div class="fl">Фирменный цвет сайта<div class="swatches" id="sAccs">${ACCENTS.map((c,i)=>`<button type="button" data-acc="${c}" style="background:${c}" aria-label="${ACC_N[i]}" aria-pressed="${i===0}"></button>`).join('')}</div></div>
     <label class="fl">Пароль для входа (не короче 8 символов)<input class="inp" id="sPass" type="password" autocomplete="new-password"></label>
     <label class="fl">Пароль ещё раз<input class="inp" id="sPass2" type="password" autocomplete="new-password"></label>
     <p class="err" id="lerr"></p><button class="main b" data-l="setup">Сохранить и войти</button>`;
@@ -403,7 +430,7 @@ async function loginAct(a){const v=id=>{const e=$('#'+id);return e?e.value:''};c
   try{
     if(a==='in'){const j=await api('login',{pass:v('lpass')});D=j.state;renderOwner()}
     else if(a==='setup'){if(v('sPass')!==v('sPass2'))throw new Error('Пароли не совпадают');
-      const j=await api('setup',{code:v('sCode').trim(),name:v('sName'),city:v('sCity'),addr:v('sAddr'),phone:v('sPhone'),tz:v('sTz'),theme:v('sTheme'),accent:v('sAcc'),pass:v('sPass')});
+      const j=await api('setup',{code:v('sCode').trim(),name:v('sName'),city:v('sCity'),addr:v('sAddr'),phone:v('sPhone'),tz:v('sTz'),theme:'night',accent:(($('#sAccs [aria-pressed=true]')||{}).dataset||{}).acc||ACCENTS[0],pass:v('sPass')});
       BOOT.setup=true;D=j.state;os.tab='set';renderOwner();toast('Кабинет настроен. Подключите уведомления о заявках')}
     else if(a==='rq'){const j=await api('reset_request',{});
       if(j.file){os.resetFile=true;os.lstep='reset2'}else if(!j.sent||!j.sent.length){os.lstep='nocode'}else{os.resetFile=false;os.sent=j.sent;os.lstep='reset2'}renderLogin()}
@@ -544,28 +571,87 @@ function pPr(){return `<div class="ptitle"><h2>Цены</h2><span>Меняютс
   <div class="box" style="padding:0"><div class="phead"><span>Работа</span><span>На сайте</span></div>${D.svc.map(svcRow).join('')}${os.edit==='new'?svcForm(null):''}${D.svc.length||os.edit==='new'?'':'<p class="empty">Прайс пуст. Добавьте первую работу.</p>'}</div>
   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><button class="ghost" data-newsvc="1">+ Добавить работу</button><button class="ghost" data-reset="1">Вернуть прайс по умолчанию</button></div>`}
 
-// ----- Сайт: оформление и данные -----
-function pWeb(){const u=clientUrl();const photos=D.photos||[];
-  return `<div class="ptitle"><h2>Сайт</h2><a class="sbtn" href="./" target="_blank" rel="noopener">Открыть сайт ↗</a></div>
-  <div class="form">
-   <div class="sect">Логотип</div>
-   <div class="logoprev">${D.logo?`<img src="${esc(D.logo)}" alt="Логотип">`:'<span class="note" style="font-size:14px">Без логотипа на сайте показывается название.</span>'}
-   <label class="upl">${D.logo?'Заменить':'Загрузить логотип'}<input type="file" accept="image/png,image/jpeg,image/webp" data-up="logo"></label>${D.logo?'<button class="sbtn" data-logodel="1">Убрать</button>':''}</div>
-   <div class="sect">Фото сервиса (до 8)</div>
-   ${photos.length?`<div class="phs">${photos.map((p,i)=>`<div class="ph"><img src="${esc(p)}" alt=""><div><span>${i?`<button data-phmv="${i}" data-dir="-1" aria-label="Левее">←</button>`:''}${i<photos.length-1?`<button data-phmv="${i}" data-dir="1" aria-label="Правее">→</button>`:''}</span><button data-phdel="${i}" aria-label="Удалить фото">×</button></div></div>`).join('')}</div>`:'<p class="note" style="font-size:14px">Бокс, подъёмник, мастер за работой — клиенты больше доверяют сервису с фото.</p>'}
-   ${photos.length<8?'<label class="upl">+ Добавить фото<input type="file" accept="image/png,image/jpeg,image/webp" multiple data-up="photo"></label>':''}
-   <div class="sect">О сервисе</div>
-   <label class="fl">Название сервиса<input class="inp" data-i="name" value="${esc(D.info.name)}" maxlength="80"></label>
-   <label class="fl">Несколько слов о себе (необязательно)<textarea class="inp" data-i="about" rows="4" maxlength="600" placeholder="Например: Работаю с 2010 года. Ремонт ходовой, ТО, диагностика. Запчасти можно свои." style="resize:vertical">${esc(D.info.about||'')}</textarea></label>
+// ----- Мой сайт: всё, что видит клиент на главной странице -----
+const WSECS=[['home','Главный экран'],['works','Работы'],['master','О мастере'],['reviews','Отзывы'],['faq','Вопросы'],['contacts','Контакты']];
+const PG=()=>D.page||{};
+const KINDS=['Сварка','Покраска','Рихтовка','Кузовной ремонт','Ходовая','Тормоза','Двигатель','ТО','Автоэлектрика','Диагностика','Шиномонтаж','Развал-схождение'];
+const UPL_ACCEPT='image/png,image/jpeg,image/webp';
+// сохраняем наполнение целиком: в демо — в браузере, в рабочей версии — на сервере (он сам проверяет каждое поле)
+function savePage(fn,msg){const pg=clone(PG());fn(pg);return act('page',{page:pg},()=>{D.page=pg},msg||'Сохранено. На сайте уже видно')}
+function imgField(f,label,v,attr){return `<div class="fl">${label}<div class="imgf">${v?`<img src="${esc(v)}" alt="">`:''}<label class="upl">${v?'Заменить':'Загрузить фото'}<input type="file" accept="${UPL_ACCEPT}" data-${attr}="${f}"></label>${v?`<button type="button" class="sbtn" data-${attr}del="${f}">Убрать</button>`:''}</div></div>`}
+const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+const LS={
+  works:{max:12,add:'+ Добавить работу',empty:'Пока нет работ. Добавьте 3–5 примеров: вид работ, одна фраза и фото результата.',
+    blank:()=>({kind:'',text:'',photo:'',before:''}),
+    row:w=>`${w.photo?`<img class="lth" src="${esc(w.photo)}" alt="">`:'<span class="lth"></span>'}<div><b>${esc(w.kind)}</b><small>${esc(w.text||'')}${w.photo?'':' · нет фото'}${w.before&&w.photo?' · есть «до»':''}</small></div>`,
+    form:w=>`<label class="fl">Вид работ<input class="inp" data-lf="kind" list="kinds" value="${esc(w.kind)}" maxlength="40" placeholder="Например: Сварка"></label><datalist id="kinds">${KINDS.map(k=>`<option value="${k}">`).join('')}</datalist>
+     <label class="fl">Что сделали — одной фразой, без терминов<input class="inp" data-lf="text" value="${esc(w.text)}" maxlength="140" placeholder="Например: Заварили прогнивший порог, шва не видно"></label>
+     <div class="g2">${imgField('photo','Фото результата',w.photo,'limg')}${imgField('before','Фото «до» — необязательно',w.before,'limg')}</div>
+     <p class="note" style="font-size:13.5px">Если добавить фото «до», на сайте появится переключатель «До / После» — клиент сам увидит разницу.</p>`,
+    check:w=>!w.kind.trim()?'Напишите вид работ, например «Сварка»':''},
+  reviews:{max:30,add:'+ Добавить отзыв',empty:'Отзывов пока нет. Перенесите сюда настоящие отзывы клиентов, например из 2ГИС или Яндекс Карт.',
+    blank:()=>({name:'',car:'',stars:5,text:''}),
+    row:r=>`<div><b>${esc(r.name||'Клиент')} <span class="k">${stars(r.stars||5)}</span></b><small>${esc(r.text)}</small></div>`,
+    form:r=>`<div class="g2"><label class="fl">Имя клиента<input class="inp" data-lf="name" value="${esc(r.name)}" maxlength="40"></label><label class="fl">Машина — необязательно<input class="inp" data-lf="car" value="${esc(r.car||'')}" maxlength="60" placeholder="Kia Rio"></label></div>
+     <label class="fl">Оценка<select class="inp" data-lf="stars">${[5,4,3,2,1].map(n=>`<option value="${n}"${n===(+r.stars||5)?' selected':''}>${stars(n)}</option>`).join('')}</select></label>
+     <label class="fl">Текст отзыва<textarea class="inp" data-lf="text" rows="4" maxlength="800" style="resize:vertical">${esc(r.text)}</textarea></label>`,
+    check:r=>!r.text.trim()?'Вставьте текст отзыва':''},
+  faq:{max:15,add:'+ Добавить вопрос',empty:'Вопросов пока нет. Добавьте то, что клиенты чаще всего спрашивают по телефону.',
+    blank:()=>({q:'',a:''}),
+    row:f=>`<div><b>${esc(f.q)}</b><small>${esc(f.a)}</small></div>`,
+    form:f=>`<label class="fl">Вопрос<input class="inp" data-lf="q" value="${esc(f.q)}" maxlength="160" placeholder="Например: Можно со своими запчастями?"></label>
+     <label class="fl">Ответ<textarea class="inp" data-lf="a" rows="3" maxlength="800" style="resize:vertical">${esc(f.a)}</textarea></label>`,
+    check:f=>!f.q.trim()||!f.a.trim()?'Заполните вопрос и ответ':''}};
+const lActs=ex=>`<div class="acts"><button class="p" data-lsave="1">Сохранить</button><button data-lcancel="1">Отмена</button>${ex?'<button data-ldel="1">Удалить</button>':''}</div>`;
+function listBox(k){const L=LS[k],arr=PG()[k]||[];const ed=os.le&&os.le.k===k?os.le.i:null;
+  return `<div class="box lst">${arr.map((it,i)=>ed===i?`<div class="lform">${L.form(os.dr)}${lActs(true)}</div>`
+    :`<div class="lrow">${L.row(it)}<span class="lbtns">${i?`<button class="sbtn" data-lmv="${k}:${i}:-1" aria-label="Выше">↑</button>`:''}${i<arr.length-1?`<button class="sbtn" data-lmv="${k}:${i}:1" aria-label="Ниже">↓</button>`:''}<button class="sbtn" data-led="${k}:${i}">Изменить</button></span></div>`).join('')}
+  ${ed==='new'?`<div class="lform">${L.form(os.dr)}${lActs(false)}</div>`:''}
+  ${!arr.length&&ed!=='new'?`<p class="empty">${L.empty}</p>`:''}</div>
+  ${arr.length<L.max&&ed===null?`<button class="ghost" data-lnew="${k}" style="justify-self:start">${L.add}</button>`:''}`}
+function grabDraft(){if(!os.dr)return;$$('#oc [data-lf]').forEach(e=>{os.dr[e.dataset.lf]=e.dataset.lf==='stars'?+e.value||5:e.value})}
+function wHome(){const p=PG(),photos=D.photos||[];
+  return `<div class="sect">Логотип</div>
+   <div class="logoprev">${D.logo?`<img src="${esc(D.logo)}" alt="Логотип">`:'<span class="note" style="font-size:14px">Без логотипа на сайте показывается первая буква названия.</span>'}
+   <label class="upl">${D.logo?'Заменить':'Загрузить логотип'}<input type="file" accept="${UPL_ACCEPT}" data-up="logo"></label>${D.logo?'<button class="sbtn" data-logodel="1">Убрать</button>':''}</div>
+   <div class="sect">Фото на первом экране</div>
+   <p class="note" style="font-size:14px">Листаются на первом экране сайта. Бокс, подъёмник, вы за работой — можно взять фото из своей карточки в 2ГИС. До 8 фото, первое показывается сразу.</p>
+   ${photos.length?`<div class="phs">${photos.map((p,i)=>`<div class="ph"><img src="${esc(p)}" alt=""><div><span>${i?`<button data-phmv="${i}" data-dir="-1" aria-label="Левее">←</button>`:''}${i<photos.length-1?`<button data-phmv="${i}" data-dir="1" aria-label="Правее">→</button>`:''}</span><button data-phdel="${i}" aria-label="Удалить фото">×</button></div></div>`).join('')}</div>`:'<p class="note" style="font-size:14px">Пока фото нет, на сайте нарисованная машина.</p>'}
+   ${photos.length<8?`<label class="upl">+ Добавить фото<input type="file" accept="${UPL_ACCEPT}" multiple data-up="photo"></label>`:''}
+   <div class="sect">Под названием</div>
+   <label class="fl">Одна фраза о вашем сервисе<input class="inp" data-pg="tagline" value="${esc(p.tagline||'')}" maxlength="140" placeholder="Например: Ремонт без сюрпризов в чеке: сначала цена, потом работа"></label>
+   <label class="fl">Сколько машин берёте в работу одновременно<select class="inp" data-pg="posts"><option value="0">Не показывать</option>${[1,2,3,4,5,6].map(n=>`<option value="${n}"${+p.posts===n?' selected':''}>${n}</option>`).join('')}</select></label>`}
+function wWorks(){return `<p class="note" style="font-size:14.5px">Покажите, что умеете. Подписывайте понятно человеку, который не разбирается в машинах: вид работ и что получилось.</p>${listBox('works')}`}
+function wReviews(){const p=PG();return `<p class="note" style="font-size:14.5px">Переносите только настоящие отзывы ваших клиентов — например, из 2ГИС или Яндекс Карт. Придуманные отзывы запрещены законом о рекламе.</p>
+  <label class="fl">Ваша оценка в 2ГИС или Яндекс Картах — необязательно<input class="inp" data-pg="rating" value="${esc(p.rating||'')}" maxlength="3" inputmode="decimal" placeholder="4,9" style="max-width:140px"></label>${listBox('reviews')}`}
+function wFaq(){return listBox('faq')}
+function wMaster(){const m=PG().master;
+  if(!m&&!os.md)return `<div class="box"><b>Блок «О мастере» не показывается</b><p class="note" style="font-size:14.5px;margin:6px 0 14px">Расскажите о себе: сколько лет чините машины, чем занимаетесь, почему вам можно доверять. К человеку, которого видели, ехать спокойнее.</p><button class="main b" data-mon="1">Заполнить</button></div>`;
+  if(!os.md)os.md=clone(m);const d=os.md,f=d.facts||[];
+  return `<div class="box lform">
+   ${imgField('photo','Ваше фото — необязательно',d.photo,'mimg')}
+   <div class="g2"><label class="fl">Имя<input class="inp" data-mf="name" value="${esc(d.name||'')}" maxlength="60" placeholder="Алексей Кузнецов"></label>
+   <label class="fl">Кто вы<input class="inp" data-mf="role" value="${esc(d.role||'')}" maxlength="80" placeholder="Мастер и владелец сервиса"></label></div>
+   <label class="fl">О себе<textarea class="inp" data-mf="text" rows="5" maxlength="800" style="resize:vertical" placeholder="Сколько лет чините машины, где учились, как работаете с клиентами">${esc(d.text||'')}</textarea></label>
+   <div class="fl">Цифры о вас — до трёх, необязательно<div class="facts">${[0,1,2].map(i=>{const x=f[i]||{};return `<input class="inp" data-mfn="${i}" value="${x.t?esc(String(x.n)+(x.suf||'')):''}" maxlength="8" placeholder="${['14','3200+','6'][i]}" inputmode="numeric"><input class="inp" data-mft="${i}" value="${esc(x.t||'')}" maxlength="40" placeholder="${['лет чиню машины','машин отремонтировал','месяцев гарантии'][i]}">`}).join('')}</div></div>
+   <label class="fl">Чем занимаетесь — через запятую<input class="inp" data-mf="tags" value="${esc((d.tags||[]).join(', '))}" maxlength="300" placeholder="Ходовая, Автоэлектрика, ТО"></label>
+   <div class="acts"><button class="p" data-msave="1">Сохранить</button>${m?'<button data-moff="1">Убрать блок с сайта</button>':'<button data-mcancel2="1">Отмена</button>'}</div></div>`}
+function grabMaster(){const d=os.md;if(!d)return;const v=s=>{const e=$('#oc '+s);return e?e.value:''};
+  d.name=v('[data-mf=name]').trim();d.role=v('[data-mf=role]').trim();d.text=v('[data-mf=text]').trim();
+  d.tags=v('[data-mf=tags]').split(/[,;\n]/).map(x=>x.trim()).filter(Boolean).slice(0,8);
+  d.facts=[0,1,2].map(i=>{const raw=v('[data-mfn="'+i+'"]').trim(),t=v('[data-mft="'+i+'"]').trim();return {n:+raw.replace(/\D/g,'')||0,suf:/\+$/.test(raw)?'+':'',t}}).filter(x=>x.t)}
+function wContacts(){const u=clientUrl();return `<label class="fl">Название сервиса<input class="inp" data-i="name" value="${esc(D.info.name)}" maxlength="80"></label>
    <label class="fl">Город<input class="inp" data-i="city" value="${esc(D.info.city)}" maxlength="40"></label>
    <label class="fl">Адрес (улица, дом, бокс)<input class="inp" data-i="addr" value="${esc(D.info.addr)}" maxlength="120"></label>
    <label class="fl">Ссылка на ваш сервис в 2ГИС (необязательно)<input class="inp" data-i="map" value="${esc(D.info.map||'')}" placeholder="https://2gis.ru/… — из кнопки «Поделиться» в 2ГИС" maxlength="300"></label>
    <p class="note" style="font-size:14px">По адресу на сайте клиент одним нажатием откроет 2ГИС${okMap(D.info.map)?', сразу на карточке вашего сервиса':''}. <a href="${esc(mapUrl())}" target="_blank" rel="noopener" style="color:var(--acc-txt)">Проверить →</a></p>
    <label class="fl">Телефон для клиентов<input class="inp" data-i="phone" type="tel" value="${esc(D.info.phone)}" maxlength="30"></label>
    <div class="box"><b>Ссылка на сайт для клиентов</b><p class="note" style="margin:4px 0 10px;font-size:14px">Поставьте её в профиль на Яндекс Картах и 2ГИС, в мессенджеры и на табличку у бокса.</p>
-    <div class="linkrow"><code>${esc(u)}</code><button class="ghost" data-copy="1">Копировать</button></div></div>
-  </div>`}
-
+    <div class="linkrow"><code>${esc(u)}</code><button class="ghost" data-copy="1">Копировать</button></div></div>`}
+function pWeb(){const s=os.wsec;const anchor={home:'',works:'#works',master:'#master',reviews:'#reviews',faq:'#faq',contacts:'#contacts'}[s]||'';
+  return `<div class="ptitle"><h2>Мой сайт</h2><a class="sbtn" href="./${anchor}" target="_blank" rel="noopener">Открыть сайт ↗</a></div>
+  <div class="wsecs" role="tablist">${WSECS.map(([k,t])=>`<button class="chip" role="tab" data-wsec="${k}" aria-pressed="${s===k}" aria-selected="${s===k}">${t}</button>`).join('')}</div>
+  <div class="form">${({home:wHome,works:wWorks,master:wMaster,reviews:wReviews,faq:wFaq,contacts:wContacts})[s]()}</div>`}
 // ----- Настройки: уведомления, приложение, безопасность -----
 function N(){if(SERVER)return D.notify||{push:0,tg:{},max:{},sms:{},email:{},maxm:true,remind:true};const n=D.ntf;
   return {push:0,tg:{on:n.tg,user:'privod_zapis_bot',owner:n.tg,link:''},max:{on:n.max,user:'privod_bot',owner:n.max,link:''},
@@ -646,20 +732,27 @@ async function upload(kind,files){
     try{const j=await api('upload',fd,true);D=j.state}catch(e){if(e.code===401){loggedOut('Войдите снова');return}toast(e.message);break}}
   renderOwner();toast(kind==='logo'?'Логотип на сайте':'Фото на сайте')}
 
+// фото для «Моего сайта» (работы, мастер): сначала загружаем, сохраняется вместе с формой
+async function uploadImg(f){if(!/^image\//.test(f.type))throw new Error('Нужна картинка JPG, PNG или WEBP');
+  if(DEMO)return shrink(f,1000,'image/jpeg');
+  if(f.size>12*1024*1024)throw new Error('Файл больше 12 МБ');
+  const fd=new FormData();fd.append('kind','img');fd.append('file',f);const j=await api('upload',fd,true);return j.url}
+
 let pollT=null;
 async function poll(){if(!SERVER||!authed()||document.hidden||busy)return;
-  const a=document.activeElement;if(os.add!==null||os.edit!==null||os.bkm||(a&&a.matches('input,textarea,select')))return;
+  const a=document.activeElement;if(os.add!==null||os.edit!==null||os.bkm||os.le||os.md||(a&&a.matches('input,textarea,select')))return;
   try{const before=newCount();const j=await api('state');D=j.state;renderOwner();if(newCount()>before)toast('Новая заявка!')}catch(e){if(e.code===401)loggedOut()}}
 
 function initOwner(){
   const L=$('#login');
   if(SERVER&&BOOT.setup===false)os.lstep='setup';
-  L.addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b)loginAct(b.dataset.l)});
+  L.addEventListener('click',e=>{const c=e.target.closest('[data-acc]');if(c){$$('#sAccs [data-acc]').forEach(x=>x.setAttribute('aria-pressed',x===c));document.documentElement.style.setProperty('--acc',c.dataset.acc);return}
+    const b=e.target.closest('[data-l]');if(b)loginAct(b.dataset.l)});
   L.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();const b=L.querySelector('.main[data-l]');if(b)b.click()}});
 
   const app=$('#app');
   app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
-    if(ds.tab){os.tab=ds.tab;os.add=null;os.edit=null;renderOwner();window.scrollTo(0,0);return}
+    if(ds.tab){os.tab=ds.tab;os.add=null;os.edit=null;os.le=null;os.dr=null;os.md=null;renderOwner();window.scrollTo(0,0);return}
     if(ds.f){os.filter=ds.f;renderOwner();return}
     if(ds.hide){D.hideInstall=true;if(DEMO)save();renderOwner();toast('Установить приложение можно позже во вкладке «Настройки»');return}
     if(ds.install){if(!installEvt)return;installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;renderOwner()});return}
@@ -703,6 +796,24 @@ function initOwner(){
       if(!confirm('Удалить «'+s.n+'» из прайса?'))return;os.edit=null;act('svc_delete',{id:s.id},()=>{D.svc=D.svc.filter(x=>x!==s)},'Работа удалена');return}
     if(ds.reset){if(!confirm('Вернуть стандартный прайс? Ваши цены и добавленные работы пропадут.'))return;os.edit=null;
       act('svc_reset',{},()=>{D.svc=DEF_SVC()},'Прайс вернулся к исходному');return}
+    // мой сайт
+    if(ds.wsec){os.wsec=ds.wsec;os.le=null;os.dr=null;os.md=null;renderOwner();return}
+    if(ds.lnew){os.le={k:ds.lnew,i:'new'};os.dr=LS[ds.lnew].blank();os.md=null;renderOwner();const f=$('#oc .lform .inp');if(f){f.focus();f.scrollIntoView({block:'center'})}return}
+    if(ds.led){const [k,i]=ds.led.split(':');os.le={k,i:+i};os.dr=clone((PG()[k]||[])[+i]||LS[k].blank());renderOwner();const f=$('#oc .lform');if(f)f.scrollIntoView({block:'center'});return}
+    if(ds.lcancel){os.le=null;os.dr=null;renderOwner();return}
+    if(ds.lsave){grabDraft();const {k,i}=os.le,d=os.dr;const err=LS[k].check(d);if(err){toast(err);return}
+      savePage(pg=>{const a=pg[k]||(pg[k]=[]);if(i==='new')a.push(d);else a[i]=d}).then(ok=>{if(ok){os.le=null;os.dr=null;renderOwner()}});return}
+    if(ds.ldel){const {k,i}=os.le;if(!confirm('Удалить с сайта?'))return;
+      savePage(pg=>{(pg[k]||[]).splice(i,1)},'Удалено с сайта').then(ok=>{if(ok){os.le=null;os.dr=null;renderOwner()}});return}
+    if(ds.lmv){const [k,i,d]=ds.lmv.split(':');const a=+i,c=a+(+d);savePage(pg=>{const x=pg[k]||[];if(x[c])[x[a],x[c]]=[x[c],x[a]]},'Порядок изменён');return}
+    if(ds.limgdel){grabDraft();os.dr[ds.limgdel]='';renderOwner();return}
+    if(ds.mon){os.md={name:'',role:'Мастер и владелец сервиса',text:D.info.about||'',photo:'',facts:[],tags:[]};renderOwner();const f=$('#oc [data-mf=name]');if(f)f.focus();return}
+    if(ds.mcancel2){os.md=null;renderOwner();return}
+    if(ds.mimgdel){grabMaster();os.md.photo='';renderOwner();return}
+    if(ds.msave){grabMaster();const d=os.md;if(!d.name){toast('Напишите, как вас зовут');$('#oc [data-mf=name]').focus();return}
+      savePage(pg=>{pg.master=clone(d)}).then(ok=>{if(ok){os.md=null;renderOwner()}});return}
+    if(ds.moff){if(!confirm('Убрать блок «О мастере» с сайта? Текст и фото удалятся.'))return;
+      savePage(pg=>{pg.master=null},'Блок убран с сайта').then(ok=>{if(ok){os.md=null;renderOwner()}});return}
     // сайт
     if(ds.maxmsg){const r=(D.reqs||[]).find(x=>String(x.id)===ds.maxmsg);if(r)maxMsg(r);return}
     if(ds.logodel){act('logo_delete',{},()=>{D.logo=null},'Логотип убран');return}
@@ -739,6 +850,13 @@ function initOwner(){
     else if(t.dataset.wf){const w={...D.work,[t.dataset.wf]:+t.value};if(w.to<=w.from)w.to=Math.min(24,w.from+1);act('work',w,()=>{Object.assign(D.work,w)},'Сохранено. На сайте уже новое расписание')}
     else if(t.dataset.i){const k=t.dataset.i,v=t.value.trim();const info={...D.info,[k]:v};
       act('info',info,()=>{if(k==='map'&&v&&!okMap(v))fail('Это не ссылка 2ГИС. Скопируйте её в 2ГИС через «Поделиться»');if((k==='name'||k==='phone')&&!v)fail('Название и телефон обязательны');D.info[k]=v},'Сохранено')}
+    else if(t.dataset.pg){const k=t.dataset.pg,v=t.value.trim();
+      if(k==='rating'&&v&&!/^[0-5]([.,]\d)?$/.test(v)){toast('Оценка — число до 5, например 4,9');return}
+      savePage(pg=>{pg[k]=k==='posts'?+v:k==='rating'?v.replace('.',','):v})}
+    else if(t.dataset.limg||t.dataset.mimg){const f=t.files[0];t.value='';if(!f)return;const isM=!!t.dataset.mimg,fld=t.dataset.limg||t.dataset.mimg;
+      if(isM)grabMaster();else grabDraft();toast('Загружаем фото…');
+      uploadImg(f).then(url=>{if(isM){if(os.md)os.md[fld]=url}else if(os.dr)os.dr[fld]=url;renderOwner();toast('Фото на месте. Нажмите «Сохранить», чтобы оно появилось на сайте')})
+        .catch(e=>{if(e.code===401){loggedOut('Войдите снова');return}toast(e.message)})}
     else if(t.dataset.up){const files=[...t.files];t.value='';if(files.length)upload(t.dataset.up,t.dataset.up==='logo'?files.slice(0,1):files)}
     else if(t.id==='mvDay'){os.mvDay=t.value;renderOwner()}
     else if(t.dataset.flag){const n=N();const p={maxm:n.maxm,remind:n.remind,[t.dataset.flag]:t.checked};act('flags',p,()=>{D.ntf.maxm=p.maxm;D.ntf.remind=p.remind})}
@@ -759,5 +877,5 @@ if(MODE==='owner')initOwner();else initClient();
 if(MODE==='owner'&&'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='refresh')poll()})}
 // демо: если сайт и кабинет открыты в соседних вкладках, они обновляют друг друга
 if(DEMO)window.addEventListener('storage',e=>{if(e.key!==KEY)return;D=load();
-  if(MODE==='owner'){if(os.add===null&&os.edit===null&&!os.bkm)renderOwner()}else if(st.scr!=='contact'&&st.scr!=='done')renderClient()});
+  if(MODE==='owner'){if(os.add===null&&os.edit===null&&!os.bkm&&!os.le&&!os.md)renderOwner()}else if(st.scr!=='contact'&&st.scr!=='done')renderClient()});
 })();

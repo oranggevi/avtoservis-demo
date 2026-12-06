@@ -1,7 +1,7 @@
 /* Сайт автосервиса: визитка и окно записи на одной странице.
    Данные (название, услуги, цены, фото) берутся у app.js через мост window.AS.
    Окно записи открывается кнопками «Записаться» и сразу по ссылке …/#zapis — её присылают боты.
-   Наполнение визитки (работы, о мастере, отзывы, вопросы) хранится в D.site; в демо, пока его нет, показываем пример.
+   Наполнение визитки (работы, о мастере, отзывы, вопросы) хранится в D.page — мастер меняет его в кабинете, раздел «Мой сайт».
    Фото на первом экране — те, что мастер загрузил в кабинете (D.photos); пока их нет, показываем рисованную машину. */
 'use strict';
 (function(){
@@ -12,32 +12,8 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 root.classList.add('js');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-// ---------- пример наполнения для демо ----------
-const DEMO_SITE={
-  tagline:'Ремонт без сюрпризов в чеке: сначала цена, потом работа',
-  posts:2,rating:'4,9',
-  master:{name:'Алексей Кузнецов',role:'Мастер и владелец сервиса',photo:'',
-    text:'Чиню машины с 2012 года. Начинал в дилерском центре, потом открыл свой бокс, чтобы работать по-честному: сначала называю цену, потом делаю. Не меняю то, что ещё послужит, и всегда показываю снятые детали.',
-    facts:[{n:14,t:'лет чиню машины'},{n:3200,suf:'+',t:'машин отремонтировал'},{n:6,t:'месяцев гарантии'}],
-    tags:['Ходовая','Автоэлектрика','Корейские и японские авто','ТО по регламенту']},
-  // работы подписываем видом работ, понятным без знания машин; before — необязательное фото «до»
-  works:[
-    {kind:'Сварка',icon:'weld',text:'Заварили прогнивший порог. После покраски шва не видно',photo:'',before:''},
-    {kind:'Покраска',icon:'paint',text:'Перекрасили крыло и дверь — цвет один в один с машиной',photo:'',before:''},
-    {kind:'Рихтовка',icon:'body',text:'Убрали вмятину на двери, деталь менять не пришлось',photo:'',before:''},
-    {kind:'Ходовая',icon:'wheel',text:'Машина перестала стучать на ямах и уводить в сторону',photo:'',before:''},
-    {kind:'Двигатель и ТО',icon:'engine',text:'Плановое обслуживание: масло, фильтры, проверка узлов',photo:'',before:''}],
-  reviews:[
-    {name:'Андрей',car:'Hyundai Solaris',stars:5,text:'Стучало спереди, в другом сервисе насчитали замену всей подвески. Здесь поменяли две стойки стабилизатора, и всё. Старые детали отдали.'},
-    {name:'Ольга',car:'Kia Rio',stars:5,text:'Записалась онлайн вечером, утром приехала к своему времени. ТО сделали за час, цена совпала с той, что была на сайте.'},
-    {name:'Сергей',car:'Lada Vesta',stars:5,text:'Садился аккумулятор, два раза меняли его в других местах. Тут нашли утечку через плафон багажника. Полгода всё нормально.'},
-    {name:'Марина',car:'Volkswagen Polo',stars:4,text:'Колодки и диски поменяли аккуратно. Деталь пришлось ждать до следующего дня, но предупредили заранее.'}],
-  faq:[
-    {q:'Можно со своими запчастями?',a:'Да. Гарантию на работу даём в любом случае, на сами детали — если покупали у нас.'},
-    {q:'Сколько ждать запись?',a:'Обычно есть окно на завтра или послезавтра. Свободное время видно сразу при записи.'},
-    {q:'Что если найдёте ещё поломку?',a:'Остановимся и позвоним. Скажем, что нашли и сколько стоит. Решаете вы.'},
-    {q:'Как оплатить?',a:'Наличными, картой или переводом. Даём заказ-наряд с перечнем работ и деталей.'}]};
-const SITE=()=>AS.D.site||(AS.DEMO?DEMO_SITE:{});
+// наполнение визитки (D.page) мастер меняет в кабинете, раздел «Мой сайт»
+const SITE=()=>AS.D.page||{};
 const ACCENTS={'Синий':'#3d8bff','Оранжевый':'#ff9a1f','Красный':'#ff4a5a','Зелёный':'#22c77a','Фиолетовый':'#8b6cff'};
 const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:[2,3,4].includes(n%10)&&![12,13,14].includes(n%100)?b:c;
 
@@ -129,10 +105,12 @@ const WICONS={
   body:'<svg viewBox="0 0 120 120"><path d="M18 78c0-6 3-9 9-10l14-3c6-9 17-14 30-14s20 3 27 12l16 3c6 1 9 5 9 11v5H18z"/><circle cx="40" cy="84" r="9"/><circle cx="96" cy="84" r="9"/><path d="M62 22l14 14-6 6-14-14z"/><path d="M70 40l-12 14"/></svg>',
   wheel:'<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="34"/><circle cx="60" cy="60" r="12"/><path d="M60 26v22M60 72v22M26 60h22M72 60h22M36 36l16 16M68 68l16 16M84 36L68 52M52 68L36 84"/></svg>',
   engine:'<svg viewBox="0 0 120 120"><path d="M22 50h14l6-10h30l6 10h12v12h8v-8h6v26h-6v-8h-8v14H74l-8 8H40l-6-8H22z"/><path d="M14 58v20M14 68h8M48 40V30h20v10M42 30h32"/><circle cx="58" cy="66" r="9"/></svg>'};
+// значок-заглушка по виду работ, пока мастер не загрузил фото
+const iconFor=k=>/свар/i.test(k)?'weld':/крас|покрас/i.test(k)?'paint':/ходов|подвес|развал|тормоз|шин|колес/i.test(k)?'wheel':/двиг|мотор|масл|\bТО\b|электр|диагност/i.test(k)?'engine':'body';
 function paintWorks(){const W=(SITE().works||[]).filter(w=>w&&(w.kind||w.photo));
   $('#works').hidden=!W.length;if(!W.length)return;
-  $('#gal').innerHTML=W.map((w,i)=>{const alt=esc(w.kind||'Работа');
-    const after=w.photo?`<img class="af" src="${esc(w.photo)}" alt="${alt}: после" loading="lazy" draggable="false">`:`<div class="ph">${WICONS[w.icon]||WICONS.body}<em>здесь будет фото</em></div>`;
+  $('#gal').innerHTML=W.map((w,i)=>{const alt=esc(w.kind||'Работа');const icon=WICONS[w.icon]||WICONS[iconFor(w.kind)];
+    const after=w.photo?`<img class="af" src="${esc(w.photo)}" alt="${alt}: после" loading="lazy" draggable="false">`:`<div class="ph">${icon}<em>здесь будет фото</em></div>`;
     const before=w.before&&w.photo?`<img class="bf" src="${esc(w.before)}" alt="${alt}: до" loading="lazy" draggable="false"><div class="ba" role="group" aria-label="Фото до и после"><button type="button" data-ba="0">До</button><button type="button" data-ba="1" aria-pressed="true">После</button></div>`:'';
     return `<figure class="work rv${i%3?' d'+(i%3):''}">${after}${before}<figcaption><b>${esc(w.kind||'')}</b><span>${esc(w.text||'')}</span></figcaption></figure>`}).join('')}
 $('#gal').addEventListener('click',e=>{const b=e.target.closest('[data-ba]');if(!b)return;const f=b.closest('.work');
