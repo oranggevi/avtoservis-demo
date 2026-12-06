@@ -1,70 +1,176 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="night" style="">
+<html lang="ru" style="">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#07090f">
-<meta name="description" content="Онлайн-запись в автосервис: цена сразу, свободное время видно, мастер подтвердит запись.">
-<title>Запись в автосервис онлайн</title>
+<meta name="theme-color" content="#05070d">
+<meta name="description" content="Автосервис: цены на работы, свободное время и запись онлайн за минуту. Мастер подтвердит запись.">
+<title>Автосервис: ремонт и запись онлайн</title>
+<meta property="og:title" content="Автосервис: ремонт и запись онлайн">
+<meta property="og:description" content="Автосервис: цены на работы, свободное время и запись онлайн за минуту. Мастер подтвердит запись.">
+<meta property="og:type" content="website">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;600;700;800&family=Russo+One&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1096706d">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css?v=3292302b">
 </head>
 <body data-mode="client">
 <script type="application/json" id="boot">{"server":0,"catalog":{"services":[["oil","Замена масла",900,[3200,5500],0.5,1],["pads","Тормозные колодки",1400,[2200,5000],0.75,1],["susp","Диагностика ходовой",800,[0,0],0.5,1],["align","Развал-схождение",2000,[0,0],0.75,1],["filt","Замена фильтров",700,[1300,2900],0.5,1],["rpad","Задние колодки",1600,[2000,4500],1,0],["disc","Передние диски и колодки",3200,[6500,14000],1.5,0],["fluid","Тормозная жидкость",1200,[600,1200],0.5,0],["plug","Свечи зажигания",1200,[1600,4000],0.75,0],["stab","Стойки стабилизатора",1400,[1600,4000],0.75,0],["ball","Шаровая опора",1800,[1500,4500],1,0],["silent","Сайлентблоки рычага",2500,[1800,5000],1.5,0],["tie","Рулевой наконечник",1200,[1000,3000],0.75,0],["shock","Передние амортизаторы",4000,[7000,18000],2,0],["comp","Компьютерная диагностика",1200,[0,0],0.5,0],["bat","Замена аккумулятора",500,[6000,14000],0.25,0]],"brands":{"Lada":[0.85,0.7],"Chery":[1,1],"Chevrolet":[0.95,0.95],"Ford":[1,1.05],"Geely":[1,1.05],"Haval":[1.05,1.1],"Hyundai":[1,1],"Kia":[1,1],"Nissan":[1,1.05],"Renault":[1,1],"Skoda":[1,1.1],"Toyota":[1.05,1.15],"Volkswagen":[1,1.1],"Honda":[1.1,1.2],"Mazda":[1.1,1.2],"Mitsubishi":[1.1,1.15],"Subaru":[1.2,1.3],"Volvo":[1.3,1.5],"Audi":[1.4,1.7],"BMW":[1.5,1.8],"Mercedes-Benz":[1.5,1.8],"Lexus":[1.4,1.6],"Другая марка":[1.1,1.2]},"symptoms":["Стук или скрип","Вибрация на руле","Тянет в сторону","Горит лампа","Плохо тормозит","Не заводится","Посторонний шум","Течёт жидкость"],"themes":[{"id":"night","name":"Ночной гараж","accent":"#3d6bff"},{"id":"light","name":"Светлый сервис","accent":"#e5482f"},{"id":"workshop","name":"Мастерская","accent":"#f5b700"}],"timezones":{"Europe/Kaliningrad":"Калининград (МСК−1)","Europe/Moscow":"Москва (МСК)","Europe/Samara":"Самара (МСК+1)","Asia/Yekaterinburg":"Екатеринбург (МСК+2)","Asia/Omsk":"Омск (МСК+3)","Asia/Novosibirsk":"Новосибирск (МСК+4)","Asia/Krasnoyarsk":"Красноярск (МСК+4)","Asia/Irkutsk":"Иркутск (МСК+5)","Asia/Yakutsk":"Якутск (МСК+6)","Asia/Vladivostok":"Владивосток (МСК+7)","Asia/Magadan":"Магадан (МСК+8)","Asia/Kamchatka":"Камчатка (МСК+9)"}}}</script>
-<div class="demobar" id="demobar" hidden><div class="wrap"><span>Демо. Запишитесь как клиент, потом откройте кабинет мастера.</span><span class="th" id="demoTheme"></span><a href="master.html">Кабинет мастера →</a></div></div>
+<a class="skip" href="#main">К содержанию</a>
+<div class="bg" aria-hidden="true"><i class="g1"></i><i class="g2"></i></div>
 
-<nav class="cnav"><div class="wrap"><a class="logo" href="#start" data-top="1"><img id="logoImg" alt="" hidden><span data-info="name"></span></a><div class="navr"><span><a data-map="1" target="_blank" rel="noopener" data-info="addr"></a></span><span class="nw" data-info="hours"></span><a class="nw" data-tel="1"><b data-info="phone"></b></a></div></div></nav>
+<div class="demobar" id="demobar" hidden><div class="wrap">
+  <span>Демо. Запишитесь как клиент, потом откройте <a href="master.html">кабинет мастера</a>.</span>
+  <span class="sw" id="swatches" role="group" aria-label="Фирменный цвет"></span>
+</div></div>
 
-<main class="wrap">
-<section class="hero" id="start">
-  <div class="glow"></div>
-  <div style="position:relative">
-    <h1>Записаться проще, чем позвонить</h1>
-    <p class="lead">Мастер под машиной и не всегда может взять трубку. Здесь вы сами видите цену и свободное время, а он подтвердит запись сообщением.</p>
-    <div class="free"><span class="dot"></span><span id="freeTop">Ближайшее свободное окно: завтра</span></div>
-    <svg class="car" viewBox="0 0 600 200" overflow="visible" role="img" aria-label="Силуэт автомобиля">
-      <defs><linearGradient id="cb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="c1"/><stop offset=".55" class="c2"/><stop offset="1" class="c3"/></linearGradient>
-      <linearGradient id="cl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-      <g id="wh"><circle r="34" fill="#0b0d12"/><circle r="20" fill="none" stroke="#8a93a8" stroke-width="5"/><path d="M0-18V-9M17.1-5.6 8.6-2.8M10.6 14.6 5.3 7.3M-10.6 14.6-5.3 7.3M-17.1-5.6-8.6-2.8" stroke="#8a93a8" stroke-width="4" stroke-linecap="round"/><circle r="9" fill="#5b6478"/></g></defs>
-      <ellipse class="shadow" cx="300" cy="186" rx="270" ry="10"/>
-      <g class="speed" stroke-linecap="round"><path d="M-60 80H20"/><path d="M-90 118H10"/><path d="M-40 150H25"/></g>
-      <g class="body">
-      <path d="M40 140 C40 120 55 112 80 108 L170 100 C200 70 240 52 300 50 C360 48 400 60 440 92 L520 104 C550 108 565 120 565 140 L565 150 C565 156 560 160 554 160 L40 160 C36 160 34 156 34 150 Z" fill="url(#cb)"/>
-      <path d="M80 108 L170 100 C200 70 240 52 300 50 C360 48 400 60 440 92 L520 104" fill="none" stroke="url(#cl)" stroke-width="3"/>
-      <path d="M192 100 C215 76 250 63 298 62 L302 100 Z" fill="#0c1222"/><path d="M316 62 C358 62 392 72 422 98 L316 100 Z" fill="#0c1222"/>
-      <rect class="hl" x="520" y="116" width="40" height="8" rx="4" fill="#cfe0ff"/>
-      <g transform="translate(140 160)"><g class="whl"><use href="#wh"/></g></g><g transform="translate(470 160)"><g class="whl"><use href="#wh"/></g></g>
-      </g>
-    </svg>
+<header class="top" id="top"><div class="wrap">
+  <a class="brand" href="#home"><span class="mark"><img id="logoImg" alt="" hidden><span data-letter aria-hidden="true"></span></span><span data-info="name"></span></a>
+  <nav class="links" aria-label="Разделы"><a href="#services">Услуги</a><a href="#works">Работы</a><a href="#reviews">Отзывы</a><a href="#contacts">Контакты</a></nav>
+  <div class="tr">
+    <a class="tel" data-tel data-info="phone"></a>
+    <a class="pill acc" data-book href="#zapis">Записаться</a>
+    <a class="ib" data-book href="#zapis" aria-label="Моя запись"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3.2"/><path d="M6.2 18.6c1.3-2.3 3.3-3.4 5.8-3.4s4.5 1.1 5.8 3.4"/></svg></a>
   </div>
-  <div class="card" id="w" aria-live="polite"></div>
+</div></header>
+
+<main id="main" class="wrap">
+
+<section class="hero" id="home">
+  <div class="hcard rv" id="hcard">
+    <div class="media" id="media">
+      <div class="halo" aria-hidden="true"></div>
+      <svg class="vcar" viewBox="0 0 600 340" role="img" aria-label="Автомобиль спереди">
+        <defs>
+          <linearGradient id="vb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4256"/><stop offset=".45" stop-color="#151a26"/><stop offset="1" stop-color="#07090e"/></linearGradient>
+          <linearGradient id="vg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2232"/><stop offset="1" stop-color="#05070b"/></linearGradient>
+          <linearGradient id="ve" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="s-a" stop-opacity="0"/><stop offset=".5" class="s-a" stop-opacity=".9"/><stop offset="1" class="s-a" stop-opacity="0"/></linearGradient>
+          <radialGradient id="vl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff"/><stop offset=".35" class="s-l"/><stop offset="1" class="s-a" stop-opacity="0"/></radialGradient>
+          <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+        </defs>
+        <ellipse cx="300" cy="318" rx="290" ry="16" fill="#000" opacity=".7"/>
+        <rect x="58" y="268" width="74" height="52" rx="14" fill="#040507"/><rect x="468" y="268" width="74" height="52" rx="14" fill="#040507"/>
+        <path d="M150 176 C175 166 235 160 300 160 C365 160 425 166 450 176 C492 186 524 200 538 222 C551 242 555 264 550 288 L541 304 L59 304 L50 288 C45 264 49 242 62 222 C76 200 108 186 150 176 Z" fill="url(#vb)"/>
+        <path d="M150 176 C175 166 235 160 300 160 C365 160 425 166 450 176 C492 186 524 200 538 222" fill="none" stroke="url(#ve)" stroke-width="2"/>
+        <path d="M62 222 C76 200 108 186 150 176" fill="none" class="st-a" stroke-width="1.5" opacity=".5"/>
+        <path d="M230 168 C250 190 260 215 262 240 M370 168 C350 190 340 215 338 240" fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="2"/>
+        <path d="M186 178 L222 106 C242 98 270 94 300 94 C330 94 358 98 378 106 L414 178 Z" fill="url(#vg)"/>
+        <path d="M222 106 C242 98 270 94 300 94 C330 94 358 98 378 106" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="2"/>
+        <path d="M236 116 C262 108 338 108 364 116 L382 160 L218 160 Z" fill="#fff" opacity=".04"/>
+        <ellipse cx="170" cy="172" rx="20" ry="9" fill="#10141d"/><ellipse cx="430" cy="172" rx="20" ry="9" fill="#10141d"/>
+        <g class="lamps">
+          <path d="M84 224 C110 210 152 205 190 210 L181 236 C142 240 106 240 88 238 Z" fill="#06080c" stroke="#2a3244" stroke-width="2"/>
+          <path d="M516 224 C490 210 448 205 410 210 L419 236 C458 240 494 240 512 238 Z" fill="#06080c" stroke="#2a3244" stroke-width="2"/>
+          <g class="glow" filter="url(#blur)"><circle cx="122" cy="224" r="14" class="f-a"/><circle cx="156" cy="222" r="14" class="f-a"/><circle cx="478" cy="224" r="14" class="f-a"/><circle cx="444" cy="222" r="14" class="f-a"/></g>
+          <g class="leds"><circle cx="114" cy="219" r="6" fill="url(#vl)"/><circle cx="130" cy="229" r="6" fill="url(#vl)"/><circle cx="148" cy="217" r="6" fill="url(#vl)"/><circle cx="164" cy="227" r="6" fill="url(#vl)"/>
+          <circle cx="486" cy="219" r="6" fill="url(#vl)"/><circle cx="470" cy="229" r="6" fill="url(#vl)"/><circle cx="452" cy="217" r="6" fill="url(#vl)"/><circle cx="436" cy="227" r="6" fill="url(#vl)"/></g>
+        </g>
+        <path d="M212 256 L388 256 L372 286 L228 286 Z" fill="#05070a" stroke="#222a3a" stroke-width="2"/>
+        <path d="M226 266 H374 M232 276 H368" stroke="#1c2331" stroke-width="2"/>
+        <path d="M70 270 L118 262 L150 274 L98 282 Z M530 270 L482 262 L450 274 L502 282 Z" fill="#05070a"/>
+        <g class="drl"><path d="M96 258 H168 M432 258 H504" class="st-l" stroke-width="5" stroke-linecap="round"/><path d="M96 258 H168 M432 258 H504" class="st-a" stroke-width="12" stroke-linecap="round" opacity=".45" filter="url(#blur)"/></g>
+        <path d="M268 172 H332" stroke="#fff" stroke-opacity=".12" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <div class="scan" aria-hidden="true"></div>
+      <a class="bookbar" data-book href="#zapis"><span>Записаться</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+    </div>
+  </div>
+
+  <div class="htxt">
+    <p class="hchip rv"><span class="live"></span><span id="freeTop">Свободное время видно сразу</span></p>
+    <h1 class="rv d1"><span data-info="name"></span> <span class="dim">Автосервис</span></h1>
+    <p class="tag rv d2" id="tagline"></p>
+    <div class="tiles rv d3">
+      <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg><b class="num" id="stSvc">0</b><span id="stSvcL">услуг в прайсе</span></div>
+      <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12"/><path d="M7 21v-8h10v8M7 17h10"/></svg><b class="num" id="stPosts">0</b><span id="stPostsL">поста в работе</span></div>
+    </div>
+    <a class="price rv d4" href="#services"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg><b>от <span id="stFrom"></span> ₽</b><span>за работу</span></a>
+  </div>
 </section>
 
-<section class="sec" id="services"><div class="hd"><h2>Популярные работы</h2><span id="tilesNote"></span></div><div class="tiles" id="tiles"></div></section>
-<section class="sec" id="aboutSec" hidden><h2 data-info="name"></h2><div class="about" id="about"></div></section>
-<section class="sec"><h2>Три шага вместо звонка</h2>
-  <div class="steps">
-    <div class="step"><div>1</div><b>Машина</b><p>Марка, модель и год. Это нужно для точной цены.</p></div>
-    <div class="step"><div>2</div><b>Работа</b><p>Выберите из списка или запишитесь на диагностику.</p></div>
-    <div class="step"><div>3</div><b>Время</b><p>Свободные окна видны сразу. Мастер подтвердит запись.</p></div>
+<section class="sec" id="book">
+  <h2 class="rv">Запись в сервис</h2>
+  <div class="promo rv d1">
+    <div class="ptxt"><b>Машина будет готова в срок</b><p>Выберите работу и удобное время. Мастер подтвердит запись и напишет, когда можно забирать.</p></div>
+    <span class="spark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4zM19 2l.8 2.2L22 5l-2.2.8L19 8l-.8-2.2L16 5l2.2-.8z"/></svg></span>
+    <a class="pill acc big" data-book href="#zapis">Выбрать время<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+  </div>
+  <ol class="steps">
+    <li class="rv"><span>1</span><b>Машина и работа</b><p>Цена видна сразу</p></li>
+    <li class="rv d1"><span>2</span><b>День и время</b><p>Только свободные окна</p></li>
+    <li class="rv d2"><span>3</span><b>Подтверждение</b><p>Придёт куда удобно</p></li>
+  </ol>
+</section>
+
+<section class="sec" id="services">
+  <div class="sh rv"><h2>Услуги и цены</h2><a class="lnk" data-book href="#zapis">Посчитать для своей машины<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></div>
+  <div id="svcList"></div>
+  <p class="note rv">Цены за работу. Точную сумму с деталями видно при записи, после выбора машины.</p>
+</section>
+
+<section class="sec" id="works" hidden>
+  <div class="sh rv"><h2>Наши работы</h2><div class="arrows"><button class="ab" data-scroll="-1" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><button class="ab" data-scroll="1" aria-label="Вперёд"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div></div>
+  <p class="about rv" id="about" hidden></p>
+  <div class="gal rv d1" id="gal"></div>
+</section>
+
+<section class="sec" id="reviews" hidden>
+  <div class="sh rv"><h2>Отзывы</h2><span class="rate" id="rate"></span></div>
+  <div class="revs" id="revs"></div>
+</section>
+
+<section class="sec" id="faq" hidden>
+  <h2 class="rv">Вопросы</h2>
+  <div class="faq rv d1" id="faqList"></div>
+</section>
+
+<section class="sec" id="contacts">
+  <h2 class="rv">Контакты</h2>
+  <div class="cgrid">
+    <div class="glass clist rv d1">
+      <a class="crow" data-map target="_blank" rel="noopener"><span class="ci"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><span><small>Адрес</small><b data-info="fulladdr"></b></span><svg class="go" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+      <div class="crow"><span class="ci"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span><small>Часы работы</small><b data-info="hours"></b></span></div>
+      <a class="crow" data-tel><span class="ci"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span><span><small>Телефон</small><b data-info="phone"></b></span><svg class="go" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+    </div>
+    <a class="map rv d2" data-map target="_blank" rel="noopener" aria-label="Открыть на карте">
+      <svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <g class="mgrid"><path d="M0 60H400M0 130H400M0 200H400M80 0V260M170 0V260M260 0V260M340 0V260"/></g>
+        <path class="mrd" d="M-10 180 C80 170 120 120 200 118 S320 70 410 60"/>
+        <path class="mrt" d="M-10 180 C80 170 120 120 200 118 S320 70 410 60"/>
+      </svg>
+      <span class="pin"><i></i></span>
+      <span class="mapbtn">Открыть в 2ГИС<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+    </a>
   </div>
 </section>
-<section class="sec" id="contacts"><h2>Как нас найти</h2>
-  <div class="contacts">
-    <a class="cbtn" data-map="1" target="_blank" rel="noopener"><span class="cic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><span><small>Адрес</small><b data-info="fulladdr"></b></span><span class="go">2ГИС →</span></a>
-    <a class="cbtn" data-tel="1"><span class="cic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span><span><small>Телефон</small><b data-info="phone"></b></span><span class="go">Позвонить →</span></a>
-    <div class="cbtn"><span class="cic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span><small>Часы работы</small><b data-info="hours"></b></span></div>
-  </div>
-</section>
-<section class="cta"><div><h2>Запишитесь, пока мастер под машиной</h2><p>Он ответит, как освободится. Ждать на линии не нужно.</p></div><a href="#start" data-top="1">Записаться онлайн</a></section>
-<footer class="cfoot"><b data-info="name"></b><a data-map="1" target="_blank" rel="noopener" data-info="fulladdr"></a><span data-info="hours"></span><a class="nw" data-tel="1" data-info="phone"></a><span id="demoFoot" hidden>Демо-сайт: цены и данные примерные</span></footer>
+
+<footer class="foot"><b data-info="name"></b><span data-info="fulladdr"></span><span>© <span id="year"></span></span></footer>
 </main>
 
+<nav class="tabbar" id="tabbar" aria-label="Быстрые действия">
+  <span class="tbmark" aria-hidden="true"></span>
+  <a href="#home" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Главная</a>
+  <a href="#services"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>Услуги</a>
+  <a data-book href="#zapis"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></svg>Запись</a>
+  <a href="#contacts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Контакты</a>
+</nav>
+
+<!-- окно записи: открывается кнопками «Записаться» и сразу по ссылке …/#zapis (её присылают боты) -->
+<div class="sheet" id="sheet" hidden>
+  <div class="scrim" data-close></div>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="phead">
+      <span class="brand sm"><span class="mark"><span data-letter aria-hidden="true"></span></span><span><b id="sheetTitle">Запись онлайн</b><small data-info="name"></small></span></span>
+      <button class="ib close" data-close aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="pbody" id="pbody"><div class="card" id="w" aria-live="polite"></div></div>
+  </div>
+</div>
+
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=1096706d"></script>
+<script src="app.js?v=3292302b"></script>
+<script src="site.js?v=3292302b"></script>
 </body>
 </html>

@@ -264,15 +264,15 @@ function initMotion(){
   if(CALM||!('IntersectionObserver' in window)){els.forEach(e=>e.classList.add('in'));return}
   const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}}),{rootMargin:'0px 0px -8% 0px'});
   els.forEach(e=>io.observe(e))}
-function renderClient(){paintInfo();document.title=(D.info.name||'Автосервис')+': запись онлайн';
+function renderClient(){paintInfo();document.title='Автосервис «'+(D.info.name||'Автосервис')+'»'+(D.info.city?', '+D.info.city:'')+': ремонт и запись онлайн';
   if(!(st.scr in VIEWS))st.scr='car';
   if(st.scr==='contact'&&(st.slot===null||!fits(st.day,st.slot))){st.scr='time';st.slot=null}
   if(st.scr==='time'&&!clientDays().some(d=>dk(d)===st.day))st.scr='day';
   const prevScr=shownScr;$('#w').innerHTML=VIEWS[st.scr]();shownScr=st.scr;animateStep(prevScr);animateTotal();
-  const f=firstFree();$('#freeTop').textContent=f?'Ближайшее свободное окно: '+whenTxt(f.k,f.h):'Свободных окон пока нет';
-  const c=K();$('#tilesNote').textContent='Цены для '+carName()+', примерные';
+  const f=firstFree();$('#freeTop').textContent=f?'Свободно '+whenTxt(f.k,f.h):'Свободных окон пока нет';
+  const c=K();if($('#tilesNote'))$('#tilesNote').textContent='Цены для '+carName()+', примерные';
   const pops=live().filter(s=>s.pop);const show=pops.concat(live().filter(s=>!s.pop)).slice(0,6);
-  $('#tiles').innerHTML=show.map(s=>{const p=ip(s,c);return `<div class="tile"><div><b>${esc(s.n)}</b><small>≈ ${dur(s.h*c.ka)}</small></div><i>от ${rub(p[0])}</i></div>`}).join('');
+  if($('#tiles'))$('#tiles').innerHTML=show.map(s=>{const p=ip(s,c);return `<div class="tile"><div><b>${esc(s.n)}</b><small>≈ ${dur(s.h*c.ka)}</small></div><i>от ${rub(p[0])}</i></div>`}).join('');
   paintAbout();if(DEMO)demoThemes()}
 async function refreshPublic(){if(!SERVER)return;try{const j=await api('public');D=j.state;if(st.scr!=='done'&&st.scr!=='status'&&!st.busy){const a=document.activeElement;if(!a||!a.matches('input,textarea,select'))renderClient()}}catch(e){}}
 
@@ -297,10 +297,12 @@ async function send(){
   st.busy=false;renderClient()}
 
 function initClient(){
-  initMotion();
-  if(DEMO){$('#demobar').hidden=false;$('#demoFoot').hidden=false}
+  const SHEET=$('#pbody'); // новый сайт: запись открывается в окне поверх визитки (site.js)
+  if(!SHEET)initMotion();
+  if(DEMO){$('#demobar').hidden=false;if($('#demoFoot'))$('#demoFoot').hidden=false}
   const w=$('#w');
-  const go=()=>{renderClient();const r=w.getBoundingClientRect();if(r.top<0||r.top>innerHeight*.6)w.scrollIntoView({block:'start'})};
+  const go=()=>{renderClient();if(SHEET){SHEET.scrollTo({top:0,behavior:CALM?'auto':'smooth'});return}
+    const r=w.getBoundingClientRect();if(r.top<0||r.top>innerHeight*.6)w.scrollIntoView({block:'start'})};
   w.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.go){const g=b.dataset.go;if(b.dataset.mode)st.mode=b.dataset.mode;if(g==='diag')st.mode='diag';if(g==='work')st.mode='list';
       if(g==='car'&&(st.scr==='status'||st.scr==='done')){st.mode='list';st.z=null;st.slot=null;try{history.replaceState(null,'',location.pathname)}catch(x){}}
@@ -750,6 +752,9 @@ function initOwner(){
 }
 
 // ---------- запуск ----------
+// мост для site.js (визитка на той же странице): данные и цены без копирования логики
+if(MODE==='client')window.AS={get D(){return D},get st(){return st},DEMO,SERVER,save,load:()=>{D=load();return D},live,rub,r100,dur,hoursTxt,
+  render:()=>renderClient(),openStatus:t=>loadStatus(t),reset:()=>{if(st.scr==='done'||st.scr==='status'){Object.assign(st,{scr:'car',mode:'list',slot:null,z:null,err:''});try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}renderClient()}}};
 if(MODE==='owner')initOwner();else initClient();
 if(MODE==='owner'&&'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='refresh')poll()})}
 // демо: если сайт и кабинет открыты в соседних вкладках, они обновляют друг друга
