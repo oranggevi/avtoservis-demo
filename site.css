@@ -441,11 +441,12 @@ textarea.inp{min-height:96px}
 .mfacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:22px}
 .mf{padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid var(--gline)}
 .mf b{display:block;font-size:26px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.mf>span{display:block;color:var(--mut);font-size:13.5px;margin-top:2px}
+.mf>span{display:block;color:var(--mut);font-size:13.5px;margin-top:2px;overflow-wrap:break-word;hyphens:auto}
 .mtags{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .mtags span{padding:7px 13px;border-radius:99px;background:var(--acc-soft);color:var(--acc-l);font-size:14px;font-weight:600}
 .mtxt .pill{margin-top:22px}
 @media (max-width:760px){.mcard{grid-template-columns:1fr}.mph{aspect-ratio:4/3.2}.mfacts{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mf{padding:12px}.mf b{font-size:21px}.mf>span{font-size:12.5px}.mtxt .pill{width:100%}}
+@media (max-width:520px){.mfacts{grid-template-columns:1fr}.mf{display:flex;align-items:center;gap:14px;padding:12px 16px}.mf b{flex:none;min-width:84px;font-size:24px}.mf>span{margin:0;font-size:14px}}
 
 /* ===================== отзывы: листание ===================== */
 .revs,.gal{cursor:grab;user-select:none;-webkit-user-select:none}
