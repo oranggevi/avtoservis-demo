@@ -2,9 +2,9 @@
    и показывает уведомления о новых заявках.
    Стратегия «сначала сеть»: есть интернет — берём свежую версию, нет — сохранённую.
    Запросы к api.php не кэшируются никогда. */
-const CACHE='kabinet-3292302b';
+const CACHE='kabinet-9369b86f';
 const CAB='./master.html';
-const FILES=[CAB,'./app.js?v=3292302b','./style.css?v=3292302b','./manifest.webmanifest',
+const FILES=[CAB,'./app.js?v=9369b86f','./style.css?v=9369b86f','./manifest.webmanifest',
   './icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png','./icons/favicon-32.png'];
 
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).catch(()=>{}).then(()=>self.skipWaiting()))});

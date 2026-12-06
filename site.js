@@ -1,7 +1,8 @@
 /* Сайт автосервиса: визитка и окно записи на одной странице.
    Данные (название, услуги, цены, фото) берутся у app.js через мост window.AS.
    Окно записи открывается кнопками «Записаться» и сразу по ссылке …/#zapis — её присылают боты.
-   Наполнение визитки (описание, работы, отзывы, вопросы) хранится в D.site; в демо, пока его нет, показываем пример. */
+   Наполнение визитки (описание, о мастере, отзывы, вопросы) хранится в D.site; в демо, пока его нет, показываем пример.
+   Фото на первом экране — те, что мастер загрузил в кабинете (D.photos); пока их нет, показываем рисованную машину. */
 'use strict';
 (function(){
 const AS=window.AS;if(!AS)return;
@@ -14,12 +15,11 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 // ---------- пример наполнения для демо ----------
 const DEMO_SITE={
   tagline:'Ремонт без сюрпризов в чеке: сначала цена, потом работа',
-  hero:'',posts:2,rating:'4,9',
-  works:[
-    {photo:'',icon:'brake',title:'Тормоза под ключ',sub:'Kia Rio · колодки и диски'},
-    {photo:'',icon:'wheel',title:'Сход-развал',sub:'Hyundai Solaris · 3D-стенд'},
-    {photo:'',icon:'engine',title:'ТО-60 000',sub:'Volkswagen Polo · масло, фильтры, свечи'},
-    {photo:'',icon:'car',title:'Ходовая',sub:'Lada Vesta · рычаги и стойки'}],
+  posts:2,rating:'4,9',
+  master:{name:'Алексей Кузнецов',role:'Мастер и владелец сервиса',photo:'',
+    text:'Чиню машины с 2012 года. Начинал в дилерском центре, потом открыл свой бокс, чтобы работать по-честному: сначала называю цену, потом делаю. Не меняю то, что ещё послужит, и всегда показываю снятые детали.',
+    facts:[{n:14,t:'лет чиню машины'},{n:3200,suf:'+',t:'машин отремонтировал'},{n:6,t:'месяцев гарантии'}],
+    tags:['Ходовая','Автоэлектрика','Корейские и японские авто','ТО по регламенту']},
   reviews:[
     {name:'Андрей',car:'Hyundai Solaris',stars:5,text:'Стучало спереди, в другом сервисе насчитали замену всей подвески. Здесь поменяли две стойки стабилизатора, и всё. Старые детали отдали.'},
     {name:'Ольга',car:'Kia Rio',stars:5,text:'Записалась онлайн вечером, утром приехала к своему времени. ТО сделали за час, цена совпала с той, что была на сайте.'},
@@ -37,8 +37,7 @@ const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:[2,3,4].includes(n%10)&&![12,13,1
 // ---------- первый экран ----------
 function paintHero(){const S=SITE(),D=AS.D,m=$('#media');
   $('#tagline').textContent=S.tagline||'Цена видна сразу, мастер подтвердит запись';
-  const old=$('img',m);if(old)old.remove();
-  if(S.hero){const im=new Image();im.alt='Автосервис '+(D.info.name||'');im.src=S.hero;m.prepend(im);m.classList.add('photo')}else m.classList.remove('photo');
+  paintSlides();
   const n=AS.live().length;$('#stSvc').dataset.to=n;$('#stSvcL').textContent=plural(n,'услуга','услуги','услуг')+' в прайсе';
   if(S.posts){$('#stPosts').dataset.to=S.posts;$('#stPostsL').textContent=plural(S.posts,'пост','поста','постов')+' в работе'}
   else{const a=(D.work&&D.work.ahead)||14;$('#stPosts').dataset.to=a;$('#stPostsL').textContent=plural(a,'день','дня','дней')+' для записи'}
@@ -58,22 +57,60 @@ $('#svcList').addEventListener('click',e=>{const f=e.target.closest('[data-f]');
   if(r.dataset.diag){st.mode='diag';st.scr='car'}else{st.mode='list';st.sel=new Set([r.dataset.svc]);st.scr='car'}
   AS.reset();openSheet()});
 
-// ---------- работы, отзывы, вопросы ----------
-const ICONS={
-  brake:'<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="44"/><circle cx="60" cy="60" r="14"/><circle cx="60" cy="60" r="30" stroke-dasharray="3 6"/><path d="M88 26c12 8 20 21 20 34s-6 24-15 32l-9-9c6-6 10-14 10-23s-4-17-10-23z"/><circle cx="60" cy="38" r="3"/><circle cx="81" cy="64" r="3"/><circle cx="47" cy="78" r="3"/><circle cx="41" cy="50" r="3"/></svg>',
-  wheel:'<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="48"/><circle cx="60" cy="60" r="34"/><circle cx="60" cy="60" r="8"/><path d="M60 26v26M60 68v26M26 60h26M68 60h26M36 36l18 18M66 66l18 18M84 36 66 54M54 66 36 84"/></svg>',
-  engine:'<svg viewBox="0 0 120 120"><path d="M22 50h14l6-10h30l6 10h12v12h8v-8h6v26h-6v-8h-8v14H74l-8 8H40l-6-8H22z"/><path d="M14 58v20M14 68h8M48 40V30h20v10M42 30h32"/><circle cx="58" cy="66" r="9"/></svg>',
-  car:'<svg viewBox="0 0 160 100"><path d="M14 64c0-8 4-12 12-14l18-4c8-12 22-18 38-18s26 4 36 16l22 4c8 2 12 6 12 14v6H14z"/><path d="M52 46c6-8 16-12 30-12 12 0 20 3 26 12"/><circle cx="44" cy="72" r="12"/><circle cx="120" cy="72" r="12"/><path d="M8 82h148"/></svg>'};
-function paintWorks(){const S=SITE(),D=AS.D;
-  let works=S.works&&S.works.length?S.works:(D.photos||[]).map(p=>({photo:p,title:'',sub:''}));
-  const about=(D.info.about||'').trim();
-  $('#about').hidden=!about;$('#about').textContent=about;
-  $('#works').hidden=!works.length&&!about;$('#gal').hidden=!works.length;$('#works .arrows').hidden=works.length<2;
-  $('#gal').innerHTML=works.map(w=>`<figure class="work${w.title?'':' bare'}">${w.photo?`<img src="${esc(w.photo)}" alt="${esc(w.title||'Фото автосервиса')}" loading="lazy">`:`<div class="ph">${ICONS[w.icon]||ICONS.car}<em>здесь будет фото</em></div>`}${w.title?`<figcaption><b>${esc(w.title)}</b><span>${esc(w.sub)}</span></figcaption>`:''}</figure>`).join('')}
-$$('[data-scroll]').forEach(b=>b.addEventListener('click',()=>{const g=$('#gal');g.scrollBy({left:+b.dataset.scroll*(g.clientWidth*.8),behavior:reduce?'auto':'smooth'})}));
+// ---------- карусель фото на первом экране ----------
+let slides=[],cur=0,timer=null,sig='';
+function paintSlides(){const D=AS.D,S=SITE();const list=[...(S.heroPhotos||[]),...(D.photos||[])].filter(Boolean).slice(0,10);
+  const k=list.join('|');if(k===sig)return;sig=k;
+  const m=$('#media'),box=$('#slides');m.classList.toggle('photo',list.length>0);
+  box.innerHTML=list.map((p,i)=>`<img class="sl${i===0?' on':''}" src="${esc(p)}" alt="Фото автосервиса ${i+1} из ${list.length}" ${i?'loading="lazy"':''} draggable="false">`).join('');
+  slides=$$('.sl',box);cur=0;
+  $('#sctl').hidden=slides.length<2;
+  $('#sdots').innerHTML=slides.map((_,i)=>`<i class="${i===0?'on':''}"></i>`).join('');
+  play()}
+function show(i){if(!slides.length)return;cur=(i+slides.length)%slides.length;
+  slides.forEach((e,j)=>e.classList.toggle('on',j===cur));$$('#sdots i').forEach((e,j)=>e.classList.toggle('on',j===cur));play()}
+function play(){clearInterval(timer);if(slides.length>1&&!reduce)timer=setInterval(()=>{if(!document.hidden)show(cur+1)},5000)}
+$('#sctl').addEventListener('click',e=>{const b=e.target.closest('[data-sl]');if(b)show(cur+ +b.dataset.sl)});
+(function swipe(){const m=$('#media');let x0=null,y0=0;
+  m.addEventListener('pointerdown',e=>{if(slides.length<2||e.target.closest('a,button'))return;x0=e.clientX;y0=e.clientY});
+  m.addEventListener('pointerup',e=>{if(x0===null)return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy))show(cur+(dx<0?1:-1))});
+  m.addEventListener('pointerenter',()=>clearInterval(timer));m.addEventListener('pointerleave',play)})();
+
+// ---------- о мастере ----------
+function paintMaster(){const S=SITE(),D=AS.D;let M=S.master;
+  if(!M&&(D.info.about||'').trim())M={name:D.info.name,role:'Автосервис',text:D.info.about};
+  $('#master').hidden=!M;if(!M)return;
+  $('#mName').textContent=M.name||'';$('#mRole').textContent=M.role||'';$('#mText').textContent=M.text||'';
+  const ph=$('#mPhoto');const was=$('img',ph);if(was)ph.removeChild(was);
+  $('#mInit').textContent=(M.name||'?').split(/\s+/).map(w=>w.charAt(0)).slice(0,2).join('').toUpperCase();
+  if(M.photo){const im=new Image();im.src=M.photo;im.alt=M.name||'Мастер';ph.prepend(im);ph.classList.add('has')}else ph.classList.remove('has');
+  $('#mFacts').innerHTML=(M.facts||[]).map(f=>`<div class="mf"><b><span class="num" data-to="${+f.n||0}">${+f.n||0}</span>${esc(f.suf||'')}</b><span>${esc(f.t)}</span></div>`).join('');
+  $('#mTags').innerHTML=(M.tags||[]).map(t=>`<span>${esc(t)}</span>`).join('');
+  $('#mBtn').firstChild.textContent=S.master?'Записаться к мастеру':'Записаться'}
+
+// ---------- отзывы, вопросы ----------
 function paintReviews(){const S=SITE(),R=S.reviews||[];$('#reviews').hidden=!R.length;
   $('#rate').innerHTML=S.rating?`<b>${esc(S.rating)}</b><span class="stars" aria-hidden="true">★★★★★</span>`:'';
   $('#revs').innerHTML=R.map((r,i)=>{const n=Math.max(1,Math.min(5,+r.stars||5));return `<figure class="rcard rv${i%3?' d'+(i%3):''}"><div class="stars" aria-label="${n} из 5">${'★'.repeat(n)}${'☆'.repeat(5-n)}</div><blockquote>${esc(r.text)}</blockquote><figcaption><span class="av">${esc((r.name||'?').charAt(0))}</span><span><b>${esc(r.name)}</b><small>${esc(r.car||'')}</small></span></figcaption></figure>`}).join('')}
+const revs=$('#revs');
+function revDots(){const cards=$$('.rcard',revs);$('#rdots').innerHTML=cards.map((_,i)=>`<button type="button" aria-label="Отзыв ${i+1}"></button>`).join('');
+  $('.rnav').hidden=revs.scrollWidth<=revs.clientWidth+4;markRev()}
+function markRev(){const cards=$$('.rcard',revs);if(!cards.length)return;const x=revs.scrollLeft;let best=0;
+  cards.forEach((c,i)=>{if(Math.abs(c.offsetLeft-revs.offsetLeft-x)<Math.abs(cards[best].offsetLeft-revs.offsetLeft-x))best=i});
+  if(revs.scrollLeft+revs.clientWidth>=revs.scrollWidth-4)best=cards.length-1;
+  $$('#rdots button').forEach((d,i)=>d.setAttribute('aria-current',i===best));
+  const a=$('[data-rv="-1"]'),b=$('[data-rv="1"]');if(a)a.disabled=revs.scrollLeft<4;if(b)b.disabled=revs.scrollLeft+revs.clientWidth>=revs.scrollWidth-4}
+function revGo(i){const cards=$$('.rcard',revs);const c=cards[Math.max(0,Math.min(cards.length-1,i))];if(c)revs.scrollTo({left:c.offsetLeft-revs.offsetLeft,behavior:reduce?'auto':'smooth'})}
+function revIdx(){const d=$$('#rdots button');return Math.max(0,d.findIndex(x=>x.getAttribute('aria-current')==='true'))}
+$('.rnav').addEventListener('click',e=>{const b=e.target.closest('[data-rv]');if(b){revGo(revIdx()+ +b.dataset.rv);return}
+  const d=e.target.closest('#rdots button');if(d)revGo($$('#rdots button').indexOf(d))});
+revs.addEventListener('scroll',()=>requestAnimationFrame(markRev),{passive:true});
+(function drag(){let x0=null,s0=0,moved=false;
+  revs.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;x0=e.clientX;s0=revs.scrollLeft;moved=false;revs.classList.add('drag')});
+  addEventListener('pointermove',e=>{if(x0===null)return;const dx=e.clientX-x0;if(Math.abs(dx)>4)moved=true;revs.scrollLeft=s0-dx});
+  addEventListener('pointerup',()=>{if(x0===null)return;x0=null;revs.classList.remove('drag');if(moved)revGo(revIdx())});
+  revs.addEventListener('click',e=>{if(moved){e.preventDefault();moved=false}},true)})();
+addEventListener('resize',revDots);
 function paintFaq(){const F=SITE().faq||[];$('#faq').hidden=!F.length;
   $('#faqList').innerHTML=F.map(f=>`<details><summary>${esc(f.q)}<i aria-hidden="true"></i></summary><div class="fa"><p>${esc(f.a)}</p></div></details>`).join('')}
 $('#faqList').addEventListener('click',e=>{const s=e.target.closest('summary');if(!s||reduce)return;const d=s.parentElement,body=$('.fa',d);e.preventDefault();
@@ -126,15 +163,16 @@ addEventListener('scroll',()=>top.classList.toggle('solid',scrollY>8),{passive:t
 const so=new IntersectionObserver(es=>es.forEach(en=>{if(!en.isIntersecting)return;const id='#'+en.target.id;
   $$('.links a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')===id));
   const i={'#home':0,'#services':1,'#contacts':3}[id];if(i!==undefined)markTab(tabs[i])}),{rootMargin:'-45% 0px -50% 0px'});
-['#home','#services','#works','#reviews','#contacts'].forEach(s=>so.observe($(s)));
+['#home','#services','#master','#reviews','#contacts'].forEach(s=>so.observe($(s)));
 addEventListener('resize',()=>markTab($('.tabbar a.on')));
 
 // ---------- запуск ----------
-function paintAll(){paintHero();paintServices(false);paintWorks();paintReviews();paintFaq()}
+function paintAll(){paintHero();paintServices(false);paintMaster();paintReviews();revDots();paintFaq()}
 paintAll();
 $$('.hero .rv').forEach(e=>e.classList.add('in'));
 $$('.rv:not(.in),.map').forEach(e=>io.observe(e));
 setTimeout(()=>$$('.hero .num').forEach(count),600);
+const mo=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){$$('.num',en.target).forEach(count);mo.unobserve(en.target)}}),{threshold:.3});mo.observe($('#mFacts'));
 requestAnimationFrame(()=>markTab(tabs[0]));
 // демо: кабинет в соседней вкладке поменял данные — обновляем визитку
 if(AS.DEMO)addEventListener('storage',()=>setTimeout(()=>{paintAll();$$('.rv:not(.in)').forEach(e=>io.observe(e));$$('.hero .num').forEach(e=>e.textContent=e.dataset.to)},0));
