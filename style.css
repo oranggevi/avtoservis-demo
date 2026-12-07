@@ -393,3 +393,19 @@ a.cbtn:hover{border-color:var(--acc)}
 .facts{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;margin-top:4px}
 .swatches button{width:40px;height:40px}
 @media(max-width:520px){.lrow{grid-template-columns:auto minmax(0,1fr)}.lrow .lbtns{grid-column:1/-1;justify-content:flex-start}.lrow:not(:has(.lth)) .lbtns{grid-column:auto}.facts{grid-template-columns:78px minmax(0,1fr)}}
+
+/* согласие на обработку персональных данных в окне записи */
+.agree{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.45;color:var(--mut);cursor:pointer}
+.agree input{width:20px;height:20px;flex:none;margin:1px 0 0;accent-color:var(--acc);cursor:pointer}
+.agree a{color:var(--acc-txt,var(--acc));text-decoration:underline}
+.foot a{color:inherit}
+
+/* настройки: проверка защиты, копии, политика */
+.chk{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14.5px}
+.chk li{display:flex;gap:10px;align-items:flex-start;color:var(--mut)}
+.chk i{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;margin-top:1px;color:#fff;background:var(--green,#2e9e5b)}
+.chk li.k-warn i{background:var(--yel,#d08a00);color:#111}.chk li.k-bad i{background:var(--red,#d6453d)}.chk li.k-bad{color:var(--txt,inherit)}
+.warnline{font-size:14.5px;border-left:3px solid #d08a00;padding-left:10px}
+.inp.mono{font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.fl{display:grid;gap:5px;font-size:13.5px;color:var(--dim)}
+.upl2{cursor:pointer;display:inline-flex;align-items:center}

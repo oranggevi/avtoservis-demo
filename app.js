@@ -220,6 +220,7 @@ function time(){const k=st.day;const free=hrs().filter(h=>fits(k,h));
   return `${wzHead('Выберите время',dayName(parseDk(k)))}${summary()}
   ${free.length?`<div class="slots">${hrs().map(h=>`<button class="slot" data-h="${h}" ${fits(k,h)?'':'disabled'} aria-pressed="${h===st.slot}">${h}:00</button>`).join('')}</div>`
   :'<p class="note">На этот день время уже заняли. Нажмите «Назад» и выберите другой день.</p>'}`}
+const LEGAL=SERVER?{p:'legal.php?d=privacy',c:'legal.php?d=consent'}:{p:'privacy.html',c:'consent.html'};
 function contact(){const av=availCh();if(!av.includes(st.ch))st.ch=av[0];const c=calc();
   return `${wzHead('Ваши контакты','Осталось указать, как с вами связаться.')}
   <div class="box rows"><div><span>Когда</span><b>${whenTxt(st.day,st.slot)}</b></div><div><span>Машина</span><b>${esc(carName())}</b></div><div><span>Что</span><b>${esc(whatTxt())}</b></div><div><span>Примерно</span><b class="nw">${rng(c.lo,c.hi)}</b></div></div>
@@ -229,9 +230,10 @@ function contact(){const av=availCh();if(!av.includes(st.ch))st.ch=av[0];const c
   <div class="chs">${av.map(k=>`<button class="chip" data-ch="${k}" aria-pressed="${st.ch===k}">${CHI[k]}${CHN[k]}</button>`).join('')}</div>
   <p class="note" style="font-size:13.5px;margin-top:6px">${CHHINT[st.ch==='max'&&maxManual()?'maxm':st.ch]||''}</p></div>
   <input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <label class="agree"><input type="checkbox" id="agree"${st.agree?' checked':''}><span>Я даю <a href="${LEGAL.c}" target="_blank" rel="noopener">согласие на обработку персональных данных</a> и ознакомлен(а) с <a href="${LEGAL.p}" target="_blank" rel="noopener">политикой конфиденциальности</a></span></label>
   <p class="err">${esc(st.err)}</p>
   <div class="push"><button class="main b" data-send="1" ${st.busy?'disabled':''}>${st.busy?'Отправляем…':'Записаться'}</button>
-  <p class="consent">Нажимая кнопку, вы соглашаетесь на обработку имени и телефона для записи.</p></div>`}
+  </div>`}
 function connectBox(ch,link,after){const n=ch==='tg'?'Telegram':'MAX';
   const btn=DEMO?`<button class="main b" data-democonnect="${ch}">Открыть ${n}</button>`:`<a class="main b" href="${esc(link)}" target="_blank" rel="noopener">Открыть ${n}</a>`;
   return `<div class="connect"><b>${after?'Последний шаг: ':''}получите ответ в ${n}</b><p>Откройте бота и нажмите «Старт». Мастер подтвердит запись — сообщение придёт туда.</p>${btn}</div>`}
@@ -311,6 +313,7 @@ async function refreshPublic(){if(!SERVER)return;try{const j=await api('public')
 
 async function send(){
   if(st.slot===null){st.scr='time';renderClient();return}
+  if(!st.agree){st.err='Отметьте согласие на обработку персональных данных — без него записать не получится';renderClient();popEl('.agree','shake');return}
   if(phDigits(st.phone).length!==11){st.err='Укажите телефон полностью, например +7 900 123-45-67';renderClient();$('#phone').focus();popEl('#phone','shake');return}
   const c=calc();const dg=st.mode==='diag';
   if(DEMO){D=load();if(!fits(st.day,st.slot)){st.slot=null;st.scr='time';renderClient();toast('Это время только что заняли, выберите другое');return}
@@ -323,10 +326,10 @@ async function send(){
     remember(tok,r.dk,r.h);st.scr='done';renderClient();return}
   st.busy=true;st.err='';renderClient();
   try{const j=await api('book',{mode:st.mode,ids:[...st.sel],brand:st.brand,model:st.model.trim(),year:st.year,sym:[...st.sym],desc:st.desc.trim(),
-      dk:st.day,h:st.slot,name:st.name.trim(),phone:st.phone.trim(),channel:st.ch,hp:($('#hp')||{}).value||''});
+      dk:st.day,h:st.slot,name:st.name.trim(),phone:st.phone.trim(),channel:st.ch,hp:($('#hp')||{}).value||'',ft:D.ft||'',consent:!!st.agree});
     D=j.state;last={kind:j.kind,dk:j.dk,h:j.h,car:j.car,short:j.short,price:j.price,token:j.token,channel:j.channel,links:j.links||{}};
     remember(j.token,j.dk,j.h);st.scr='done'}
-  catch(e){st.err=e.message;if(e.code===409){st.slot=null;st.err='';st.scr='time';try{D=(await api('public')).state}catch(x){}toast(e.message)}}
+  catch(e){st.err=e.message;if(e.code===412){try{D=(await api('public')).state}catch(x){}}if(e.code===409){st.slot=null;st.err='';st.scr='time';try{D=(await api('public')).state}catch(x){}toast(e.message)}}
   st.busy=false;renderClient()}
 
 function initClient(){
@@ -356,6 +359,7 @@ function initClient(){
   w.addEventListener('change',e=>{const t=e.target;
     if(t.id==='brand'){st.brand=t.value;renderClient()}
     else if(t.id==='year'){st.year=+t.value;renderClient()}
+    else if(t.id==='agree'){st.agree=t.checked;if(t.checked&&st.err.startsWith('Отметьте')){st.err='';const e=w.querySelector('.err');if(e)e.textContent=''}}
     else if(t.matches('.mi input')){const id=t.dataset.s;t.checked?st.sel.add(id):st.sel.delete(id);renderClient()}});
   w.addEventListener('input',e=>{const t=e.target;
     if(t.id==='model'){st.model=t.value;const l=w.querySelector('.sum small');if(l&&calc().items.length)l.textContent='Примерно, для '+carName()}
@@ -414,10 +418,12 @@ function renderLogin(){const L=$('#login');const tzs=BOOT.timezones||{};const s=
     <label class="fl">Пароль для входа (не короче 8 символов)<input class="inp" id="sPass" type="password" autocomplete="new-password"></label>
     <label class="fl">Пароль ещё раз<input class="inp" id="sPass2" type="password" autocomplete="new-password"></label>
     <p class="err" id="lerr"></p><button class="main b" data-l="setup">Сохранить и войти</button>`;
-  else if(s==='reset')body=`<p style="margin:0;color:var(--mut)">Пришлём код в Telegram, MAX, на почту или SMS — туда, что подключено в кабинете.</p>
-    <p class="err" id="lerr"></p><button class="main b" data-l="rq">Прислать код</button><button class="ghost" data-l="login">Назад</button>`;
-  else if(s==='reset2')body=`<p style="margin:0;color:var(--mut)">${os.resetFile?'Найден файл сброса пароля. Придумайте новый пароль.':'Код отправлен: '+esc((os.sent||[]).join(', '))+'.'}</p>
-    ${os.resetFile?'':'<label class="fl">Код<input class="inp" id="rCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>'}
+  else if(s==='reset')body=`<p style="margin:0;color:var(--mut)">Пришлём код в Telegram, MAX, на почту или SMS — туда, что подключено в кабинете. Если ничего не подключено, код появится в файле на хостинге.</p>
+    <p class="err" id="lerr"></p><button class="main b" data-l="rq">Прислать код</button><button class="ghost" data-l="rqf">Код через хостинг</button><button class="ghost" data-l="login">Назад</button>`;
+  else if(s==='reset2')body=`${os.resetFile?`<p style="margin:0;color:var(--mut)">Код записан в файл на хостинге. Он действует 30 минут.</p>
+    <ol style="margin:0;padding-left:20px;color:var(--mut)"><li>Панель Beget → «Файловый менеджер».</li><li>Папка <b>core/data</b> рядом с public_html.</li><li>Откройте файл <b>reset-code.txt</b> — в нём 6 цифр.</li></ol>`
+    :'<p style="margin:0;color:var(--mut)">Код отправлен: '+esc((os.sent||[]).join(', '))+'. Он действует 30 минут.</p>'}
+    <label class="fl">Код<input class="inp" id="rCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
     <label class="fl">Новый пароль<input class="inp" id="rPass" type="password" autocomplete="new-password"></label>
     <p class="err" id="lerr"></p><button class="main b" data-l="rset">Сменить пароль и войти</button><button class="ghost" data-l="login">Назад</button>`;
   else if(s==='nocode')body=`<p style="margin:0;color:var(--mut)">В кабинете не подключено ни одного способа получить код. Сбросить пароль можно через хостинг:</p>
@@ -438,7 +444,8 @@ async function loginAct(a){const v=id=>{const e=$('#'+id);return e?e.value:''};c
       const j=await api('setup',{code:v('sCode').trim(),name:v('sName'),city:v('sCity'),addr:v('sAddr'),phone:v('sPhone'),tz:v('sTz'),theme:'night',accent:(($('#sAccs [aria-pressed=true]')||{}).dataset||{}).acc||ACCENTS[0],pass:v('sPass')});
       BOOT.setup=true;D=j.state;os.tab='set';renderOwner();toast('Кабинет настроен. Подключите уведомления о заявках')}
     else if(a==='rq'){const j=await api('reset_request',{});
-      if(j.file){os.resetFile=true;os.lstep='reset2'}else if(!j.sent||!j.sent.length){os.lstep='nocode'}else{os.resetFile=false;os.sent=j.sent;os.lstep='reset2'}renderLogin()}
+      os.resetFile=!!j.file;os.sent=j.sent||[];os.lstep='reset2';renderLogin()}
+    else if(a==='rqf'){const j=await api('reset_request',{via:'file'});os.resetFile=!!j.file;os.sent=j.sent||[];os.lstep='reset2';renderLogin()}
     else if(a==='rset'){const j=await api('reset_confirm',{code:v('rCode').trim(),pass:v('rPass')});D=j.state;renderOwner();toast('Пароль изменён')}
   }catch(e){err(e.message)}finally{busy=false}}
 
@@ -711,10 +718,57 @@ function pSet(){const n=N();if(os.push===null)checkPush();
    <label class="tgl"><span>Напоминание накануне<small>Днём перед визитом клиенту придёт напоминание (Telegram, MAX или SMS)</small></span><input class="sw" type="checkbox" data-flag="remind"${n.remind?' checked':''}></label></div>
   <div class="sect">Приложение на телефоне</div>${installBox()}
   ${SERVER?`<div class="sect">Часовой пояс</div><select class="inp" data-tz="1">${Object.entries(D.timezones||{}).map(([k,v])=>`<option value="${esc(k)}"${k===D.tz?' selected':''}>${esc(v)}</option>`).join('')}</select>`:''}
+  <div class="sect">Персональные данные клиентов</div>${legalBox()}
+  ${SERVER?`<div class="sect">Защита и обслуживание</div>${secBox()}${siteBox()}${cronBox()}<div class="sect">Резервные копии</div>${backupBox()}`:''}
   <div class="sect">Безопасность</div>
-  ${SERVER?`<div class="box nbox"><b>Сменить пароль</b><div class="g2"><input class="inp" id="pOld" type="password" placeholder="Текущий пароль" autocomplete="current-password"><input class="inp" id="pNew" type="password" placeholder="Новый, от 8 символов" autocomplete="new-password"></div><button class="ghost" data-pass="1" style="justify-self:start">Сменить пароль</button></div>`:''}
-  <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="ghost" data-out="1">Выйти</button>${SERVER?'<button class="ghost" data-outall="1">Выйти на всех устройствах</button><a class="ghost" href="api.php?a=export" download>Скачать копию данных</a>':''}${DEMO&&D.samples?'<button class="ghost" data-nosamples="1">Убрать примеры</button>':''}${DEMO?'<button class="ghost" data-wipe="1">Сбросить демо</button>':''}</div>
+  ${SERVER?`<div class="box nbox"><b>Сменить пароль</b><div class="g2"><input class="inp" id="pOld" type="password" placeholder="Текущий пароль" autocomplete="current-password"><input class="inp" id="pNew" type="password" placeholder="Новый: от 8 символов, буквы и цифры" autocomplete="new-password"></div><button class="ghost" data-pass="1" style="justify-self:start">Сменить пароль</button></div>`:''}
+  <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="ghost" data-out="1">Выйти</button>${SERVER?'<button class="ghost" data-outall="1">Выйти на всех устройствах</button>':''}${DEMO&&D.samples?'<button class="ghost" data-nosamples="1">Убрать примеры</button>':''}${DEMO?'<button class="ghost" data-wipe="1">Сбросить демо</button>':''}</div>
   </div>`}
+
+// ----- настройки: защита, копии, персональные данные -----
+const dts=t=>t?new Date(t*1000).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+function secBox(){const s=D.security||{};const it=s.items||[];const bad=it.filter(i=>i.l==='bad').length,warn=it.filter(i=>i.l==='warn').length;
+  const sum=bad?'Есть проблемы: '+bad:warn?'Есть советы: '+warn:'Всё в порядке';
+  return `<div class="box nbox"><div class="top"><div><b>Проверка защиты</b><small>${s.ts?'Проверено '+dts(s.ts):'Ещё не проверялось'}</small></div><span class="tag st ${bad?'x':warn?'y':'g'}">${sum}</span></div>
+   <ul class="chk">${it.map(i=>`<li class="k-${i.l}"><i aria-hidden="true">${i.l==='ok'?'✓':i.l==='warn'?'!':'✕'}</i><span>${esc(i.t)}</span></li>`).join('')}</ul>
+   <div class="row"><button class="ghost" data-selfcheck="1">Проверить сейчас</button></div></div>`}
+function siteBox(){const diff=D.here&&D.site!==D.here;
+  return `<div class="box nbox"><b>Адрес сайта</b><p class="note" style="font-size:14.5px">${esc(D.site||'')}<br>По этому адресу сайт отправляет ссылки клиентам, ботам и в напоминаниях.</p>
+   ${diff?`<p class="note warnline">Сейчас кабинет открыт по адресу <b>${esc(D.here)}</b>. Если это новый адрес сайта (например, подключили свой домен) — сохраните его.</p><div class="row"><button class="ghost" data-siteurl="1">Сохранить ${esc(D.here)}</button></div>`:''}</div>`}
+function cronBox(){const cmd='curl -s "'+(D.cron||'')+'" > /dev/null';
+  return `<div class="box nbox"><b>Задание по расписанию (cron)</b><p class="note" style="font-size:14.5px">Нужно, чтобы напоминания, резервные копии и удаление старых данных шли вовремя, даже когда на сайт никто не заходит. В панели хостинга откройте «Cron» и добавьте задание «каждые 10 минут» с этой командой:</p>
+   <input class="inp mono" readonly value="${esc(cmd)}" aria-label="Команда для cron"><div class="row"><button class="ghost" data-copytxt="${esc(cmd)}">Скопировать команду</button></div>
+   <p class="note" style="font-size:13.5px">Ссылка секретная — не публикуйте её.</p></div>`}
+function backupBox(){
+  return `<div class="box nbox"><b>Резервные копии</b><p class="note" style="font-size:14.5px">Сайт каждый день сам сохраняет копию всех записей, цен, настроек и фото и хранит последние 7. ${D.backup_last?'Последняя копия: '+dts(D.backup_last)+'.':'Копий ещё не было.'}<br>Раз в месяц скачайте копию себе на компьютер или в облако — на случай, если что-то случится с хостингом.</p>
+   <div class="row"><button class="ghost" data-bkdl="1">Скачать полную копию</button><label class="ghost upl2">Восстановить из копии<input type="file" accept=".zip,application/zip" data-restore="1" hidden></label></div>
+   <p class="note" style="font-size:13.5px">При восстановлении текущие данные заменятся данными из копии. Перед этим сайт сам сохранит копию текущего состояния.</p></div>`}
+function legalBox(){const l=Object.assign({op:'',inn:'',ogrn:'',addr:'',email:'',keep:12,date:''},D.legal_cfg||{});
+  const P=SERVER?'legal.php?d=privacy':'privacy.html',C=SERVER?'legal.php?d=consent':'consent.html';
+  return `<div class="box nbox"><b>Политика конфиденциальности</b><p class="note" style="font-size:14.5px">По закону 152-ФЗ на сайте должна быть политика обработки персональных данных, а клиент должен дать согласие. Тексты уже готовы — впишите ваши данные, они подставятся сами.</p>
+   <label class="fl">ФИО или название (оператор данных)<input class="inp" id="lgOp" maxlength="160" value="${esc(l.op)}" placeholder="ИП Иванов Иван Иванович"></label>
+   <div class="g2"><label class="fl">ИНН<input class="inp" id="lgInn" inputmode="numeric" maxlength="12" value="${esc(l.inn)}" placeholder="12 цифр"></label><label class="fl">ОГРНИП / ОГРН<input class="inp" id="lgOgrn" inputmode="numeric" maxlength="15" value="${esc(l.ogrn)}" placeholder="15 цифр"></label></div>
+   <label class="fl">Адрес регистрации<input class="inp" id="lgAddr" maxlength="200" value="${esc(l.addr)}" placeholder="г. Город, ул. Улица, д. 1"></label>
+   <label class="fl">Почта для обращений клиентов<input class="inp" id="lgEmail" type="email" maxlength="120" value="${esc(l.email)}" placeholder="mail@example.ru"></label>
+   <label class="fl">Сколько хранить данные клиентов после визита<select class="inp" id="lgKeep">${[6,12,24,36].map(m=>`<option value="${m}"${+l.keep===m?' selected':''}>${m} мес.</option>`).join('')}</select></label>
+   <p class="note" style="font-size:13.5px">После этого срока имя, телефон и описание в старых записях стираются автоматически. ${l.date?'Редакция политики от '+esc(l.date.split('-').reverse().join('.'))+'.':''}</p>
+   <div class="row"><button class="main" data-legal="1">Сохранить</button><a class="ghost" href="${P}" target="_blank" rel="noopener">Открыть политику</a><a class="ghost" href="${C}" target="_blank" rel="noopener">Открыть согласие</a></div></div>
+  <div class="box nbox"><b>Удалить данные клиента</b><p class="note" style="font-size:14.5px">Если клиент просит удалить его данные — введите его телефон. Будущие записи отменятся, а имя и телефон сотрутся из всех записей.</p>
+   <div class="g2"><input class="inp" id="fgPhone" type="tel" inputmode="tel" placeholder="+7 900 123-45-67"><button class="ghost" data-forget="1">Удалить данные</button></div></div>`}
+async function backupDl(){if(busy)return;if(DEMO){toast('В демо данные хранятся в браузере — копию делает только настоящий сайт');return}
+  busy=true;toast('Готовим копию…');
+  try{const r=await fetch('api.php?a=backup_download',{method:'POST',credentials:'same-origin',headers:{'X-CSRF':D.csrf||''}});
+    if(!r.ok){if(r.status===401){loggedOut('Войдите снова');return}let m='Не удалось сделать копию';try{m=(await r.json()).error||m}catch(e){}toast(m);return}
+    const b=await r.blob();const n=((r.headers.get('Content-Disposition')||'').match(/filename="?([^";]+)/)||[])[1]||'kopiya.zip';
+    const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+    D.backup_last=Math.floor(Date.now()/1000);renderOwner();toast('Копия скачана: '+n)}
+  catch(e){toast('Нет связи с интернетом. Попробуйте ещё раз.')}finally{busy=false}}
+async function restoreFrom(f){if(DEMO){toast('В демо восстановление недоступно');return}
+  if(!/\.zip$/i.test(f.name)){toast('Нужен файл копии .zip');return}
+  if(!confirm('Заменить все текущие данные данными из копии «'+f.name+'»?\nСайт сначала сохранит копию текущего состояния.'))return;
+  const fd=new FormData();fd.append('file',f);busy=true;toast('Восстанавливаем…');
+  try{const j=await api('restore',fd,true);D=j.state;renderOwner();toast(j.msg||'Данные восстановлены')}
+  catch(e){if(e.code===401)loggedOut('Войдите снова');else toast(e.message)}finally{busy=false}}
 
 function renderOwner(){paintInfo();document.title='Кабинет · '+(D.info.name||'Автосервис');
   if(!authed()){$('#login').hidden=false;$('#app').hidden=true;renderLogin();return}
@@ -844,6 +898,15 @@ function initOwner(){
     if(ds.mailtest){act('email_test',{},()=>'В демо письма не отправляются');return}
     // безопасность
     if(ds.pass){act('password',{old:$('#pOld').value,new:$('#pNew').value});return}
+    if(ds.selfcheck){act('selfcheck',{});return}
+    if(ds.siteurl){if(confirm('Сохранить '+D.here+' как адрес сайта? Ссылки для клиентов и ботов поменяются на него.'))act('site_url',{});return}
+    if(ds.copytxt!==undefined){const v=ds.copytxt;try{navigator.clipboard.writeText(v).then(()=>toast('Скопировано'),()=>toast('Выделите и скопируйте вручную'))}catch(x){toast('Выделите и скопируйте вручную')}return}
+    if(ds.bkdl){backupDl();return}
+    if(ds.legal){const p={op:$('#lgOp').value.trim(),inn:$('#lgInn').value.replace(/\D/g,''),ogrn:$('#lgOgrn').value.replace(/\D/g,''),addr:$('#lgAddr').value.trim(),email:$('#lgEmail').value.trim(),keep:+$('#lgKeep').value};
+      act('legal',p,()=>{if(p.inn&&![10,12].includes(p.inn.length))fail('ИНН — 10 или 12 цифр');if(p.ogrn&&![13,15].includes(p.ogrn.length))fail('ОГРН — 13 цифр, ОГРНИП — 15 цифр');if(p.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email))fail('Проверьте адрес почты');D.legal_cfg=Object.assign({},p,{date:new Date().toISOString().slice(0,10)})},'Сохранено. Политика на сайте обновлена');return}
+    if(ds.forget){const ph=$('#fgPhone').value.trim();if(phDigits(ph).length!==11){toast('Введите телефон полностью');return}
+      if(!confirm('Удалить данные клиента '+ph+'? Его будущие записи отменятся. Это нельзя отменить.'))return;
+      act('forget',{phone:ph},()=>{let n=0;for(const r of D.reqs||[])if(phDigits(r.phone||'')===phDigits(ph)){n++;if(r.status==='new'||r.status==='ok')r.status='cancel';r.name='удалено';r.phone=''}return n?'Данные клиента удалены из записей: '+n:'Записей с таким номером нет'});return}
     if(ds.out){if(DEMO){D.auth=false;save();renderOwner();return}api('logout',{}).catch(()=>{}).finally(()=>loggedOut());return}
     if(ds.outall){if(!confirm('Выйти на всех телефонах и компьютерах?'))return;api('logout_all',{}).catch(()=>{}).finally(()=>loggedOut());return}
     if(ds.nosamples){D.samples=false;D.reqs=D.reqs.filter(r=>!r.sample);save();renderOwner();toast('Примеры убраны');return}
@@ -862,6 +925,7 @@ function initOwner(){
       if(isM)grabMaster();else grabDraft();toast('Загружаем фото…');
       uploadImg(f).then(url=>{if(isM){if(os.md)os.md[fld]=url}else if(os.dr)os.dr[fld]=url;renderOwner();toast('Фото на месте. Нажмите «Сохранить», чтобы оно появилось на сайте')})
         .catch(e=>{if(e.code===401){loggedOut('Войдите снова');return}toast(e.message)})}
+    else if(t.dataset.restore){const f=t.files[0];t.value='';if(f)restoreFrom(f)}
     else if(t.dataset.up){const files=[...t.files];t.value='';if(files.length)upload(t.dataset.up,t.dataset.up==='logo'?files.slice(0,1):files)}
     else if(t.id==='mvDay'){os.mvDay=t.value;renderOwner()}
     else if(t.dataset.flag){const n=N();const p={maxm:n.maxm,remind:n.remind,[t.dataset.flag]:t.checked};act('flags',p,()=>{D.ntf.maxm=p.maxm;D.ntf.remind=p.remind})}

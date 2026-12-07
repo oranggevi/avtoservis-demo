@@ -477,3 +477,9 @@ textarea.inp{min-height:96px}
 .rdots button{width:8px;height:8px;padding:0;border:0;border-radius:99px;background:rgba(255,255,255,.2);cursor:pointer;transition:width .4s var(--spring),background .3s}
 .rdots button[aria-current=true]{width:26px;background:var(--acc)}
 @media (max-width:600px){.rnav .ab{display:none}.rnav{justify-content:center}}
+
+/* согласие на обработку персональных данных в окне записи */
+.agree{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.45;color:var(--mut);cursor:pointer}
+.agree input{width:20px;height:20px;flex:none;margin:1px 0 0;accent-color:var(--acc);cursor:pointer}
+.agree a{color:var(--acc-txt,var(--acc));text-decoration:underline}
+.foot a{color:inherit}
