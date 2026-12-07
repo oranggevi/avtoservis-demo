@@ -4,6 +4,12 @@
    Какая версия — решает блок <script id="boot">, который вставляет сервер или сборка. */
 (()=>{
 'use strict';
+// Стили из разметки ставим через JS: защита CSP запрещает атрибут style в HTML (без 'unsafe-inline'),
+// а изменение стилей из скрипта разрешено. В шаблонах вместо data-sx="…" пишем data-sx="…".
+(function(){const ap=el=>{el.style.cssText+=';'+el.getAttribute('data-sx')};
+  const run=n=>{if(n.nodeType!==1)return;if(n.hasAttribute('data-sx'))ap(n);n.querySelectorAll('[data-sx]').forEach(ap)};
+  new MutationObserver(ms=>{for(const m of ms)m.addedNodes.forEach(run)}).observe(document.documentElement,{childList:true,subtree:true});
+  document.querySelectorAll('[data-sx]').forEach(ap)})();
 const $=s=>document.querySelector(s);
 const $$=s=>document.querySelectorAll(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -185,7 +191,7 @@ const STEPS={car:1,work:2,diag:2,day:3,time:4,contact:5};
 const BACK={work:'car',diag:'work',day:()=>st.mode==='diag'?'diag':'work',time:'day',contact:'time'};
 function wzHead(title,sub){const n=STEPS[st.scr];const b=BACK[st.scr];const to=typeof b==='function'?b():b;
   return `<div class="wz">${to?`<button class="back" data-go="${to}">← Назад</button>`:'<span></span>'}<span class="wzn">Шаг ${n} из 5</span></div>
-  <div class="wzbar" aria-hidden="true"><i style="width:${n*20}%"></i></div><h2>${title}</h2>${sub?`<p class="note">${sub}</p>`:''}`}
+  <div class="wzbar" aria-hidden="true"><i data-sx="width:${n*20}%"></i></div><h2>${title}</h2>${sub?`<p class="note">${sub}</p>`:''}`}
 const whatTxt=()=>st.mode==='diag'?'Диагностика':calc().items.map(s=>s.n).join(', ');
 const dayName=d=>(dk(d)===dk(tomorrow())?'Завтра':WD[d.getDay()])+', '+dm(d);
 function summary(){const c=calc();
@@ -199,17 +205,17 @@ function car(){const m=mine();
   <div class="push"><button class="main b" data-go="work">Далее</button></div>`}
 function work(){const c=calc();const cc=K();const pops=live().filter(s=>s.pop),rest=live().filter(s=>!s.pop);
   return `${wzHead('Что нужно сделать?','')}
-  <button class="diagB" data-go="diag"><span class="ic">${ICON_Q}</span><span style="flex:1"><b>Не знаю, что сломалось</b><small>Диагностика от ${rub(r100(D.diag*cc.kl))}, ≈ 30 мин</small></span><span aria-hidden="true">→</span></button>
+  <button class="diagB" data-go="diag"><span class="ic">${ICON_Q}</span><span data-sx="flex:1"><b>Не знаю, что сломалось</b><small>Диагностика от ${rub(r100(D.diag*cc.kl))}, ≈ 30 мин</small></span><span aria-hidden="true">→</span></button>
   <div class="sub">Или выберите работы</div>
-  <div class="chips" style="margin-top:0">${pops.map(s=>`<button class="chip" data-s="${esc(s.id)}" aria-pressed="${st.sel.has(s.id)}">${esc(s.n)}</button>`).join('')}${rest.length?`<button class="chip" data-more="1" aria-pressed="${st.more}">${st.more?'Свернуть':'Ещё…'}</button>`:''}</div>
+  <div class="chips" data-sx="margin-top:0">${pops.map(s=>`<button class="chip" data-s="${esc(s.id)}" aria-pressed="${st.sel.has(s.id)}">${esc(s.n)}</button>`).join('')}${rest.length?`<button class="chip" data-more="1" aria-pressed="${st.more}">${st.more?'Свернуть':'Ещё…'}</button>`:''}</div>
   ${st.more?`<div class="more">${rest.map(s=>`<label class="mi"><input type="checkbox" data-s="${esc(s.id)}"${st.sel.has(s.id)?' checked':''}><span>${esc(s.n)}</span><em>от ${rub(ip(s,cc)[0])}</em></label>`).join('')}</div>`:''}
-  <div class="sum"><div><small>${c.items.length?'Примерно, для '+esc(carName()):'Цена появится здесь'}</small><span class="tot">${c.items.length?rng(c.lo,c.hi):'—'}</span></div><span style="color:var(--mut);font-size:14px;white-space:nowrap">${c.items.length?'≈ '+dur(c.h):''}</span></div>
+  <div class="sum"><div><small>${c.items.length?'Примерно, для '+esc(carName()):'Цена появится здесь'}</small><span class="tot">${c.items.length?rng(c.lo,c.hi):'—'}</span></div><span data-sx="color:var(--mut);font-size:14px;white-space:nowrap">${c.items.length?'≈ '+dur(c.h):''}</span></div>
   <div class="push"><button class="main b" data-go="day" data-mode="list" ${c.items.length?'':'disabled'}>${c.items.length?'Далее':'Выберите хотя бы одну работу'}</button></div>`}
 function diag(){const c=calc();
   return `${wzHead('Что вы замечаете?','Отметьте всё, что подходит. Мастеру будет проще найти причину.')}
-  <div class="chips" style="margin-top:0">${SY.map((n,i)=>`<button class="chip" data-y="${i}" aria-pressed="${st.sym.has(i)}">${esc(n)}</button>`).join('')}</div>
-  <label class="fl">Опишите своими словами (необязательно)<textarea class="inp" id="desc" rows="3" maxlength="500" placeholder="Например: стучит спереди справа на неровностях" style="resize:vertical">${esc(st.desc)}</textarea></label>
-  <div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><small style="color:var(--dim);font-size:12.5px">Диагностика, ${esc(carName())}</small><div class="tot" style="font-size:21px">${rng(c.lo,c.hi)}</div></div><span style="color:var(--mut);font-size:13.5px;text-align:right">≈ 30–60 мин<br>ремонт после осмотра</span></div>
+  <div class="chips" data-sx="margin-top:0">${SY.map((n,i)=>`<button class="chip" data-y="${i}" aria-pressed="${st.sym.has(i)}">${esc(n)}</button>`).join('')}</div>
+  <label class="fl">Опишите своими словами (необязательно)<textarea class="inp" id="desc" rows="3" maxlength="500" placeholder="Например: стучит спереди справа на неровностях" data-sx="resize:vertical">${esc(st.desc)}</textarea></label>
+  <div class="box" data-sx="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><small data-sx="color:var(--dim);font-size:12.5px">Диагностика, ${esc(carName())}</small><div class="tot" data-sx="font-size:21px">${rng(c.lo,c.hi)}</div></div><span data-sx="color:var(--mut);font-size:13.5px;text-align:right">≈ 30–60 мин<br>ремонт после осмотра</span></div>
   <div class="push"><button class="main b" data-go="day" data-mode="diag">Далее</button></div>`}
 function day(){const days=clientDays();
   if(!days.length)return wzHead('Выберите день','')+`<p class="note">Сейчас онлайн-запись закрыта. Позвоните: ${esc(D.info.phone)}</p>`;
@@ -226,9 +232,9 @@ function contact(){const av=availCh();if(!av.includes(st.ch))st.ch=av[0];const c
   <div class="box rows"><div><span>Когда</span><b>${whenTxt(st.day,st.slot)}</b></div><div><span>Машина</span><b>${esc(carName())}</b></div><div><span>Что</span><b>${esc(whatTxt())}</b></div><div><span>Примерно</span><b class="nw">${rng(c.lo,c.hi)}</b></div></div>
   <label class="fl">Имя<input class="inp" id="name" value="${esc(st.name)}" autocomplete="name" maxlength="60" placeholder="Как к вам обращаться"></label>
   <label class="fl">Телефон<input class="inp" id="phone" type="tel" value="${esc(st.phone)}" autocomplete="tel" maxlength="30" placeholder="+7 ..."></label>
-  <div><div class="sub" style="font-size:14.5px">Как сообщить вам ответ?</div>
+  <div><div class="sub" data-sx="font-size:14.5px">Как сообщить вам ответ?</div>
   <div class="chs">${av.map(k=>`<button class="chip" data-ch="${k}" aria-pressed="${st.ch===k}">${CHI[k]}${CHN[k]}</button>`).join('')}</div>
-  <p class="note" style="font-size:13.5px;margin-top:6px">${CHHINT[st.ch==='max'&&maxManual()?'maxm':st.ch]||''}</p></div>
+  <p class="note" data-sx="font-size:13.5px;margin-top:6px">${CHHINT[st.ch==='max'&&maxManual()?'maxm':st.ch]||''}</p></div>
   <input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
   <label class="agree"><input type="checkbox" id="agree"${st.agree?' checked':''}><span>Я даю <a href="${LEGAL.c}" target="_blank" rel="noopener">согласие на обработку персональных данных</a> и ознакомлен(а) с <a href="${LEGAL.p}" target="_blank" rel="noopener">политикой конфиденциальности</a></span></label>
   <p class="err">${esc(st.err)}</p>
@@ -242,19 +248,19 @@ function done(){const q=last;const sms=chans().sms;
   const how={sms:'Мастер подтвердит запись — придёт SMS на ваш номер.',tg:'Мастер подтвердит запись сообщением в Telegram.',max:'Мастер подтвердит запись сообщением в MAX.',maxm:'Мастер напишет вам в MAX, обычно в течение часа.',call:'Мастер перезвонит вам, чтобы подтвердить время.'}[q.channel==='max'&&maxManual()?'maxm':q.channel]||'';
   const link=q.links&&q.links[q.channel];
   return `<div class="ok">${ICON_OK}</div>
-  <h2 style="text-align:center">Заявка отправлена</h2>
-  <p class="note" style="text-align:center">${how}${hasBot(q.channel)&&sms?' Если не откроете бота — ответ придёт SMS.':''}</p>
+  <h2 data-sx="text-align:center">Заявка отправлена</h2>
+  <p class="note" data-sx="text-align:center">${how}${hasBot(q.channel)&&sms?' Если не откроете бота — ответ придёт SMS.':''}</p>
   ${hasBot(q.channel)&&(link||DEMO)?connectBox(q.channel,link,true):''}
   <div class="box rows"><div><span>Когда</span><b>${whenTxt(q.dk,q.h)}</b></div><div><span>Машина</span><b>${esc(q.car)}</b></div><div><span>Что</span><b>${esc(q.short)}</b></div><div><span>Примерно</span><b class="nw">${esc(q.price)}</b></div><div><span>Адрес</span><b>${esc(fullAddr())}</b></div></div>
   <div class="cact"><a href="${esc(mapUrl())}" target="_blank" rel="noopener">Как проехать</a>${phDigits(D.info.phone).length>=10?`<a href="tel:+${phDigits(D.info.phone)}">Позвонить</a>`:''}</div>
-  <div class="push"><button class="ghost" data-z="${esc(q.token)}" style="width:100%">Статус заявки</button>${DEMO?`<a class="peek" href="${CAB}">Посмотреть заявку глазами мастера →</a>`:''}<button class="ghost" data-again="1" style="width:100%">Новая запись</button></div>`}
+  <div class="push"><button class="ghost" data-z="${esc(q.token)}" data-sx="width:100%">Статус заявки</button>${DEMO?`<a class="peek" href="${CAB}">Посмотреть заявку глазами мастера →</a>`:''}<button class="ghost" data-again="1" data-sx="width:100%">Новая запись</button></div>`}
 const ZT={new:['Ждём ответа мастера','wait',ICON_WAIT],ok:['Запись подтверждена','',ICON_OK],mv:['Мастер просит выбрать другое время','wait',ICON_WAIT],cancel:['Запись отменена','no',ICON_NO]};
 function status(){const b=st.zb;
   if(!b)return `<button class="back" data-go="car">← На главную</button><p class="note">${st.err?esc(st.err):'Загружаем…'}</p>`;
   const z=ZT[b.status]||ZT.new;const link=b.links&&b.links[b.channel];
-  return `<button class="back" data-go="car">← На главную</button><div class="ok ${z[1]}">${z[2]}</div><h2 style="text-align:center">${z[0]}</h2>
-  ${b.status==='new'?`<p class="note" style="text-align:center">${{sms:'Ответ придёт SMS.',tg:'Ответ придёт в Telegram.',max:maxManual()?'Мастер напишет в MAX.':'Ответ придёт в MAX.',wa:'Мастер напишет в WhatsApp.',call:'Мастер перезвонит.'}[b.channel]||''}</p>`:''}
-  ${b.status==='mv'?'<p class="note" style="text-align:center">На это время записать не получается. Выберите другое — это займёт минуту.</p><button class="main b" data-go="car">Выбрать другое время</button>':''}
+  return `<button class="back" data-go="car">← На главную</button><div class="ok ${z[1]}">${z[2]}</div><h2 data-sx="text-align:center">${z[0]}</h2>
+  ${b.status==='new'?`<p class="note" data-sx="text-align:center">${{sms:'Ответ придёт SMS.',tg:'Ответ придёт в Telegram.',max:maxManual()?'Мастер напишет в MAX.':'Ответ придёт в MAX.',wa:'Мастер напишет в WhatsApp.',call:'Мастер перезвонит.'}[b.channel]||''}</p>`:''}
+  ${b.status==='mv'?'<p class="note" data-sx="text-align:center">На это время записать не получается. Выберите другое — это займёт минуту.</p><button class="main b" data-go="car">Выбрать другое время</button>':''}
   ${b.status==='new'&&hasBot(b.channel)&&!b.linked&&(link||DEMO)?connectBox(b.channel,link,false):''}
   <div class="box rows"><div><span>Когда</span><b>${esc(b.when)}</b></div><div><span>Машина</span><b>${esc(b.car)}</b></div><div><span>Что</span><b>${esc(b.what)}</b></div>${b.price?`<div><span>Примерно</span><b class="nw">${esc(b.price)}</b></div>`:''}<div><span>Адрес</span><b>${esc(fullAddr())}</b></div></div>
   <div class="cact"><a href="${esc(mapUrl())}" target="_blank" rel="noopener">Как проехать</a>${phDigits(D.info.phone).length>=10?`<a href="tel:+${phDigits(D.info.phone)}">Позвонить</a>`:''}</div>
@@ -405,32 +411,32 @@ const fail=m=>{throw new Error(m)};
 function renderLogin(){const L=$('#login');const tzs=BOOT.timezones||{};const s=os.lstep;
   const head=`<div class="appicon">${esc(letter())}</div><h1>${s==='setup'?'Настройка кабинета':'Кабинет мастера'}</h1>`;
   let body='';
-  if(DEMO)body=`<p style="margin:0;color:var(--mut)">${esc(D.info.name)} · заявки, расписание и цены в одном месте</p>
-    <label class="fl" style="font-size:13.5px">Пароль<input class="inp" id="lpass" type="password" autocomplete="current-password"></label>
+  if(DEMO)body=`<p data-sx="margin:0;color:var(--mut)">${esc(D.info.name)} · заявки, расписание и цены в одном месте</p>
+    <label class="fl" data-sx="font-size:13.5px">Пароль<input class="inp" id="lpass" type="password" autocomplete="current-password"></label>
     <button class="main b" data-l="in">Войти</button><p class="demo-hint">Это демо: подойдёт любой пароль.</p><a class="ghost" href="./">← Вернуться на сайт клиента</a>`;
-  else if(s==='setup')body=`<p style="margin:0;color:var(--mut)">Делается один раз. Код установки лежит в файле <b>core/data/setup-code.txt</b> на хостинге.</p>
+  else if(s==='setup')body=`<p data-sx="margin:0;color:var(--mut)">Делается один раз. Код установки лежит в файле <b>core/data/setup-code.txt</b> на хостинге.</p>
     <label class="fl">Код установки<input class="inp" id="sCode" inputmode="numeric" maxlength="6" autocomplete="off"></label>
     <label class="fl">Название сервиса<input class="inp" id="sName" maxlength="80" placeholder="Например: Привод"></label>
     <div class="g2"><label class="fl">Город<input class="inp" id="sCity" maxlength="40"></label><label class="fl">Телефон<input class="inp" id="sPhone" type="tel" maxlength="30"></label></div>
     <label class="fl">Адрес (улица, дом, бокс)<input class="inp" id="sAddr" maxlength="120"></label>
     <label class="fl">Часовой пояс<select class="inp" id="sTz">${Object.entries(tzs).map(([k,v])=>`<option value="${esc(k)}"${k==='Europe/Moscow'?' selected':''}>${esc(v)}</option>`).join('')}</select></label>
-    <div class="fl">Фирменный цвет сайта<div class="swatches" id="sAccs">${ACCENTS.map((c,i)=>`<button type="button" data-acc="${c}" style="background:${c}" aria-label="${ACC_N[i]}" aria-pressed="${i===0}"></button>`).join('')}</div></div>
+    <div class="fl">Фирменный цвет сайта<div class="swatches" id="sAccs">${ACCENTS.map((c,i)=>`<button type="button" data-acc="${c}" data-sx="background:${c}" aria-label="${ACC_N[i]}" aria-pressed="${i===0}"></button>`).join('')}</div></div>
     <label class="fl">Пароль для входа (не короче 8 символов)<input class="inp" id="sPass" type="password" autocomplete="new-password"></label>
     <label class="fl">Пароль ещё раз<input class="inp" id="sPass2" type="password" autocomplete="new-password"></label>
     <p class="err" id="lerr"></p><button class="main b" data-l="setup">Сохранить и войти</button>`;
-  else if(s==='reset')body=`<p style="margin:0;color:var(--mut)">Пришлём код в Telegram, MAX, на почту или SMS — туда, что подключено в кабинете. Если ничего не подключено, код появится в файле на хостинге.</p>
+  else if(s==='reset')body=`<p data-sx="margin:0;color:var(--mut)">Пришлём код в Telegram, MAX, на почту или SMS — туда, что подключено в кабинете. Если ничего не подключено, код появится в файле на хостинге.</p>
     <p class="err" id="lerr"></p><button class="main b" data-l="rq">Прислать код</button><button class="ghost" data-l="rqf">Код через хостинг</button><button class="ghost" data-l="login">Назад</button>`;
-  else if(s==='reset2')body=`${os.resetFile?`<p style="margin:0;color:var(--mut)">Код записан в файл на хостинге. Он действует 30 минут.</p>
-    <ol style="margin:0;padding-left:20px;color:var(--mut)"><li>Панель Beget → «Файловый менеджер».</li><li>Папка <b>core/data</b> рядом с public_html.</li><li>Откройте файл <b>reset-code.txt</b> — в нём 6 цифр.</li></ol>`
-    :'<p style="margin:0;color:var(--mut)">Код отправлен: '+esc((os.sent||[]).join(', '))+'. Он действует 30 минут.</p>'}
+  else if(s==='reset2')body=`${os.resetFile?`<p data-sx="margin:0;color:var(--mut)">Код записан в файл на хостинге. Он действует 30 минут.</p>
+    <ol data-sx="margin:0;padding-left:20px;color:var(--mut)"><li>Панель Beget → «Файловый менеджер».</li><li>Папка <b>core/data</b> рядом с public_html.</li><li>Откройте файл <b>reset-code.txt</b> — в нём 6 цифр.</li></ol>`
+    :'<p data-sx="margin:0;color:var(--mut)">Код отправлен: '+esc((os.sent||[]).join(', '))+'. Он действует 30 минут.</p>'}
     <label class="fl">Код<input class="inp" id="rCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
     <label class="fl">Новый пароль<input class="inp" id="rPass" type="password" autocomplete="new-password"></label>
     <p class="err" id="lerr"></p><button class="main b" data-l="rset">Сменить пароль и войти</button><button class="ghost" data-l="login">Назад</button>`;
-  else if(s==='nocode')body=`<p style="margin:0;color:var(--mut)">В кабинете не подключено ни одного способа получить код. Сбросить пароль можно через хостинг:</p>
-    <ol style="margin:0;padding-left:20px;color:var(--mut)"><li>Зайдите в панель Beget → «Файловый менеджер».</li><li>Откройте папку <b>core/data</b> рядом с public_html.</li><li>Создайте пустой файл <b>reset-password.txt</b>.</li><li>Вернитесь сюда и нажмите «Прислать код» ещё раз.</li></ol>
+  else if(s==='nocode')body=`<p data-sx="margin:0;color:var(--mut)">В кабинете не подключено ни одного способа получить код. Сбросить пароль можно через хостинг:</p>
+    <ol data-sx="margin:0;padding-left:20px;color:var(--mut)"><li>Зайдите в панель Beget → «Файловый менеджер».</li><li>Откройте папку <b>core/data</b> рядом с public_html.</li><li>Создайте пустой файл <b>reset-password.txt</b>.</li><li>Вернитесь сюда и нажмите «Прислать код» ещё раз.</li></ol>
     <button class="main b" data-l="rq">Прислать код</button><button class="ghost" data-l="login">Назад</button>`;
-  else body=`<p style="margin:0;color:var(--mut)">${esc(D.info.name)} · заявки, расписание и цены</p>
-    <label class="fl" style="font-size:13.5px">Пароль<input class="inp" id="lpass" type="password" autocomplete="current-password"></label>
+  else body=`<p data-sx="margin:0;color:var(--mut)">${esc(D.info.name)} · заявки, расписание и цены</p>
+    <label class="fl" data-sx="font-size:13.5px">Пароль<input class="inp" id="lpass" type="password" autocomplete="current-password"></label>
     <p class="err" id="lerr"></p><button class="main b" data-l="in">Войти</button><button class="ghost" data-l="reset">Забыли пароль?</button>`;
   L.innerHTML=`<div class="lcard">${head}${body}</div>`;
   const f=L.querySelector('input');if(f)f.focus()}
@@ -454,11 +460,11 @@ let installEvt=null;
 const isStandalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
 const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function installBody(){
-  if(installEvt)return `<b>Установите кабинет как приложение</b><p>Иконка появится на экране телефона, кабинет будет открываться без браузера.</p><button class="main b" data-install="1" style="margin-top:10px;min-height:46px;font-size:16px">Установить приложение</button>`;
+  if(installEvt)return `<b>Установите кабинет как приложение</b><p>Иконка появится на экране телефона, кабинет будет открываться без браузера.</p><button class="main b" data-install="1" data-sx="margin-top:10px;min-height:46px;font-size:16px">Установить приложение</button>`;
   if(isIOS())return `<b>Добавьте кабинет на экран «Домой»</b><p>Откройте эту страницу в Safari → кнопка «Поделиться» (квадрат со стрелкой вверх) → «На экран Домой» → «Добавить».</p>`;
   return `<b>Добавьте кабинет на экран телефона</b><p>Откройте эту страницу в Chrome или Яндекс Браузере → меню ⋮ → «Установить приложение» или «Добавить на главный экран».</p>`}
-function installBox(){if(isStandalone())return `<div class="box"><b>Приложение установлено</b><p class="note" style="margin:4px 0 0;font-size:14px">Кабинет открывается с иконки на экране телефона.</p></div>`;
-  return `<div class="box install" style="margin:0"><div>${installBody()}</div></div>`}
+function installBox(){if(isStandalone())return `<div class="box"><b>Приложение установлено</b><p class="note" data-sx="margin:4px 0 0;font-size:14px">Кабинет открывается с иконки на экране телефона.</p></div>`;
+  return `<div class="box install" data-sx="margin:0"><div>${installBody()}</div></div>`}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(MODE==='owner'&&authed()&&os.add===null&&os.edit===null&&!os.bkm)renderOwner()});
 window.addEventListener('appinstalled',()=>{installEvt=null;if(MODE==='owner'){toast('Готово: кабинет на экране телефона');renderOwner()}});
 
@@ -491,8 +497,8 @@ function reqCard(r){const s=ST[r.status]||ST.new;
   :r.status!=='cancel'?`<div class="acts">${manualMsg||r.kind==='manual'?waBtn(r):''}${contactBtns(r)}${r.status==='ok'?`<button data-goedit="${esc(r.id)}">Перенести / изменить</button>`:''}<button data-a="cancel">Отменить запись</button></div>`:''}</div>`}
 function pReq(){const list=(D.reqs||[]).filter(r=>os.filter==='new'?r.status==='new':os.filter==='ok'?r.status==='ok'||r.status==='mv':true).slice().sort((a,b)=>(a.dk+String(a.h).padStart(2,'0')).localeCompare(b.dk+String(b.h).padStart(2,'0')));
   const n=newCount();const nf=N();const noAlerts=SERVER&&!nf.push&&!nf.tg.owner&&!nf.max.owner&&!nf.sms.owner&&!nf.email.to;
-  return `${D.hideInstall||isStandalone()?'':`<div class="install"><img src="icons/icon-192.png" alt="" width="40" height="40" style="border-radius:12px;flex:none"><div>${installBody()}</div><button data-hide="1" aria-label="Скрыть подсказку">×</button></div>`}
-  ${noAlerts?`<div class="install"><span class="ni" style="flex:none">${IC.bell}</span><div><b>Уведомления о заявках выключены</b><p>Включите их, чтобы не пропустить клиента.</p><button class="main b" data-tab="set" style="margin-top:10px;min-height:44px;font-size:16px">Включить</button></div></div>`:''}
+  return `${D.hideInstall||isStandalone()?'':`<div class="install"><img src="icons/icon-192.png" alt="" width="40" height="40" data-sx="border-radius:12px;flex:none"><div>${installBody()}</div><button data-hide="1" aria-label="Скрыть подсказку">×</button></div>`}
+  ${noAlerts?`<div class="install"><span class="ni" data-sx="flex:none">${IC.bell}</span><div><b>Уведомления о заявках выключены</b><p>Включите их, чтобы не пропустить клиента.</p><button class="main b" data-tab="set" data-sx="margin-top:10px;min-height:44px;font-size:16px">Включить</button></div></div>`:''}
   <div class="ptitle"><h2>Заявки</h2><span>${n?n+' ждут ответа':'Новых заявок нет'}</span></div>
   <div class="filt"><button class="chip" data-f="new" aria-pressed="${os.filter==='new'}">Новые ${n?'('+n+')':''}</button><button class="chip" data-f="ok" aria-pressed="${os.filter==='ok'}">Подтверждённые</button><button class="chip" data-f="all" aria-pressed="${os.filter==='all'}">Все</button></div>
   ${list.length?list.map(reqCard).join(''):`<p class="empty">${os.filter==='new'?'Новых заявок нет. Как только клиент запишется на сайте, она появится здесь.':'Пока пусто'}</p>`}`}
@@ -510,7 +516,7 @@ function settingsBox(){const w=D.work;
   <div class="g3"><label class="fl">Начало дня<select class="inp" data-wf="from">${opt(5,22,w.from,i=>i+':00')}</select></label>
   <label class="fl">Конец дня<select class="inp" data-wf="to">${opt(w.from+1,24,w.to,i=>i+':00')}</select></label>
   <label class="fl">Запись вперёд<select class="inp" data-wf="ahead">${[7,14,21,30,60].map(n=>`<option value="${n}"${n===w.ahead?' selected':''}>${n} дней</option>`).join('')}</select></label></div>
-  <p class="note" style="margin-top:12px;font-size:14px">Отдельный выходной или отпуск: выберите день ниже и нажмите «Сделать выходным».</p>
+  <p class="note" data-sx="margin-top:12px;font-size:14px">Отдельный выходной или отпуск: выберите день ниже и нажмите «Сделать выходным».</p>
   <button class="ghost" data-set="0">Готово</button></div>`}
 function takenEx(k,h,id){if(((D.blocked||{})[k]||[]).includes(h))return true;
   return (D.reqs||[]).some(r=>String(r.id)!==String(id)&&r.dk===k&&r.status!=='cancel'&&r.status!=='mv'&&h>=r.h&&h<r.h+(r.len||1))}
@@ -532,8 +538,8 @@ function bkPanel(r){const id=esc(r.id);
     <b>Перенести запись</b>
     <div class="g2"><label class="fl">День<select class="inp" id="mvDay">${days.map(d=>`<option value="${dk(d)}"${dk(d)===os.mvDay?' selected':''}>${WD[d.getDay()]}, ${dm(d)}</option>`).join('')}</select></label>
     <label class="fl">Время<select class="inp" id="mvH">${hs.map(h=>`<option value="${h}"${os.mvDay===r.dk&&h===r.h?' selected':''}>${h}:00</option>`).join('')}</select></label></div>
-    ${hs.length?'':'<p class="note" style="font-size:14px;margin:0">В этот день нет свободного времени на '+len+' ч. Выберите другой день.</p>'}
-    ${r.kind!=='manual'?'<p class="note" style="font-size:14px;margin:0">Клиенту уйдёт сообщение с новым временем.</p>':''}
+    ${hs.length?'':'<p class="note" data-sx="font-size:14px;margin:0">В этот день нет свободного времени на '+len+' ч. Выберите другой день.</p>'}
+    ${r.kind!=='manual'?'<p class="note" data-sx="font-size:14px;margin:0">Клиенту уйдёт сообщение с новым временем.</p>':''}
     <div class="acts"><button class="p" data-bkmove="1"${hs.length?'':' disabled'}>Перенести</button><button data-bkm="">Отмена</button></div></div></div>`}
   return `<div class="sr bkp" data-id="${id}"><span></span><div class="addform">
     <div class="bkinfo"><span><span class="k">Клиент:</span> ${esc(r.name||'Без имени')} · <span class="nw">${esc(r.phone||'—')}</span></span>${r.kind!=='manual'&&r.what?`<span><span class="k">${r.kind==='diag'?'Симптомы':'Работы'}:</span> ${esc(r.what)}</span>`:''}${r.desc?`<span class="k">«${esc(r.desc)}»</span>`:''}${r.price?`<span><span class="k">Ориентир:</span> ${esc(r.price)}</span>`:''}<span><span class="k">Время:</span> ${whenTxt(r.dk,r.h)}, ${r.len||1} ч</span>${chLine(r)}</div>
@@ -541,7 +547,7 @@ function bkPanel(r){const id=esc(r.id);
 function freeAfter(r){let n=0;const e=r.h+(r.len||1);while(e+n<D.work.to&&!takenEx(r.dk,e+n,r.id))n++;return n}
 function schRow(k,h,j,off){const t=taken(k,h);
   if(t==='ph')return `<div class="sr ph"><span class="h">${h}:00</span><span class="t">${PHCARS[(j+parseDk(k).getDate())%PHCARS.length]}<small>записан по телефону · пример</small></span><span></span></div>`;
-  if(t==='cl')return off?'':`<div class="sr cl"><span class="h">${h}:00</span><span class="t" style="color:var(--dim)">Закрыто</span><button class="sbtn" data-open="${h}">Открыть</button></div>`;
+  if(t==='cl')return off?'':`<div class="sr cl"><span class="h">${h}:00</span><span class="t" data-sx="color:var(--dim)">Закрыто</span><button class="sbtn" data-open="${h}">Открыть</button></div>`;
   if(t&&t.id!==undefined){const s=ST[t.status]||ST.new;const lbl=t.kind==='manual'?esc(t.car)+(t.what?' · '+esc(t.what):''):esc(t.car.split(',')[0])+' · '+(t.kind==='diag'?'диагностика':esc(t.what.split(';')[0]));
     const first=h===t.h,open=first&&String(os.bk)===String(t.id);
     return `<div class="sr bk${open?' open':''}"><span class="h">${h}:00</span><span class="t">${lbl}<small>${esc(t.name||'Клиент')} · ${t.status==='new'?'ждёт подтверждения':t.kind==='manual'?'записан вручную':s[0].toLowerCase()}${first?'':' · продолжение'}</small></span>${first?`<button class="sbtn${t.status==='new'?' p':''}" data-bk="${esc(t.id)}" aria-expanded="${open}">${open?'Свернуть':'Действия'}</button>`:'<span></span>'}</div>${open?bkPanel(t):''}`}
@@ -552,7 +558,7 @@ function schRow(k,h,j,off){const t=taken(k,h);
     <div class="g2"><input class="inp" id="mName" placeholder="Имя клиента" maxlength="60"><input class="inp" id="mPhone" type="tel" placeholder="Телефон" maxlength="30"></div>
     <label class="fl">Сколько займёт<select class="inp" id="mLen">${Array.from({length:Math.min(mx,8)},(_,i)=>`<option value="${i+1}">${i+1} ч</option>`).join('')}</select></label>
     <div class="acts"><button class="p" data-madd="${h}">Записать</button><button data-mcancel="1">Отмена</button></div></div></div>`}
-  return `<div class="sr"><span class="h">${h}:00</span><span class="t" style="color:var(--green)">Свободно</span><span class="sbs"><button class="sbtn" data-add="${h}">Записать</button><button class="sbtn" data-close="${h}">Закрыть</button></span></div>`}
+  return `<div class="sr"><span class="h">${h}:00</span><span class="t" data-sx="color:var(--green)">Свободно</span><span class="sbs"><button class="sbtn" data-add="${h}">Записать</button><button class="sbtn" data-close="${h}">Закрыть</button></span></div>`}
 function pSch(){const days=upcoming(D.work);
   const head=`<div class="ptitle"><h2>Расписание</h2><span>Закрытое время клиенты на сайте не видят</span></div>${settingsBox()}`;
   if(!days.length)return head+'<p class="empty">Нет рабочих дней. Нажмите «Изменить» и отметьте их.</p>';
@@ -578,10 +584,10 @@ function svcRow(s){if(os.edit===s.id)return svcForm(s);
   return `<div class="pr2"><div><b>${esc(s.n)}</b><small>работа ${rub(s.l)}${s.p[1]?' · запчасти '+rng(s.p[0],s.p[1]):''} · ≈ ${dur(s.h)}${s.pop?' · быстрая кнопка':''}</small></div>
   <button class="sbtn" data-edit="${esc(s.id)}">Изменить</button><input class="sw" type="checkbox" data-on="${esc(s.id)}" ${s.on?'checked':''} aria-label="Показывать на сайте: ${esc(s.n)}"></div>`}
 function pPr(){return `<div class="ptitle"><h2>Цены</h2><span>Меняются на сайте сразу</span></div>
-  <p class="note" style="margin-bottom:14px">Укажите стоимость работы и примерную цену запчастей. Сайт сам учтёт марку и возраст машины клиента.</p>
-  <div class="box" style="padding:0;margin-bottom:14px"><div class="pr"><div><b>Диагностика</b><small>кнопка «Не знаю, что сломалось»</small></div><input class="inp" type="number" min="0" step="50" data-diag="1" value="${D.diag}" aria-label="Цена диагностики"><span></span></div></div>
-  <div class="box" style="padding:0"><div class="phead"><span>Работа</span><span>На сайте</span></div>${D.svc.map(svcRow).join('')}${os.edit==='new'?svcForm(null):''}${D.svc.length||os.edit==='new'?'':'<p class="empty">Прайс пуст. Добавьте первую работу.</p>'}</div>
-  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><button class="ghost" data-newsvc="1">+ Добавить работу</button><button class="ghost" data-reset="1">Вернуть прайс по умолчанию</button></div>`}
+  <p class="note" data-sx="margin-bottom:14px">Укажите стоимость работы и примерную цену запчастей. Сайт сам учтёт марку и возраст машины клиента.</p>
+  <div class="box" data-sx="padding:0;margin-bottom:14px"><div class="pr"><div><b>Диагностика</b><small>кнопка «Не знаю, что сломалось»</small></div><input class="inp" type="number" min="0" step="50" data-diag="1" value="${D.diag}" aria-label="Цена диагностики"><span></span></div></div>
+  <div class="box" data-sx="padding:0"><div class="phead"><span>Работа</span><span>На сайте</span></div>${D.svc.map(svcRow).join('')}${os.edit==='new'?svcForm(null):''}${D.svc.length||os.edit==='new'?'':'<p class="empty">Прайс пуст. Добавьте первую работу.</p>'}</div>
+  <div data-sx="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><button class="ghost" data-newsvc="1">+ Добавить работу</button><button class="ghost" data-reset="1">Вернуть прайс по умолчанию</button></div>`}
 
 // ----- Мой сайт: всё, что видит клиент на главной странице -----
 const WSECS=[['home','Главный экран'],['works','Работы'],['master','О мастере'],['reviews','Отзывы'],['faq','Вопросы'],['contacts','Контакты']];
@@ -599,20 +605,20 @@ const LS={
     form:w=>`<label class="fl">Вид работ<input class="inp" data-lf="kind" list="kinds" value="${esc(w.kind)}" maxlength="40" placeholder="Например: Сварка"></label><datalist id="kinds">${KINDS.map(k=>`<option value="${k}">`).join('')}</datalist>
      <label class="fl">Что сделали — одной фразой, без терминов<input class="inp" data-lf="text" value="${esc(w.text)}" maxlength="140" placeholder="Например: Заварили прогнивший порог, шва не видно"></label>
      <div class="g2">${imgField('photo','Фото результата',w.photo,'limg')}${imgField('before','Фото «до» — необязательно',w.before,'limg')}</div>
-     <p class="note" style="font-size:13.5px">Если добавить фото «до», на сайте появится переключатель «До / После» — клиент сам увидит разницу.</p>`,
+     <p class="note" data-sx="font-size:13.5px">Если добавить фото «до», на сайте появится переключатель «До / После» — клиент сам увидит разницу.</p>`,
     check:w=>!w.kind.trim()?'Напишите вид работ, например «Сварка»':''},
   reviews:{max:30,add:'+ Добавить отзыв',empty:'Отзывов пока нет. Перенесите сюда настоящие отзывы клиентов, например из 2ГИС или Яндекс Карт.',
     blank:()=>({name:'',car:'',stars:5,text:''}),
     row:r=>`<div><b>${esc(r.name||'Клиент')} <span class="k">${stars(r.stars||5)}</span></b><small>${esc(r.text)}</small></div>`,
     form:r=>`<div class="g2"><label class="fl">Имя клиента<input class="inp" data-lf="name" value="${esc(r.name)}" maxlength="40"></label><label class="fl">Машина — необязательно<input class="inp" data-lf="car" value="${esc(r.car||'')}" maxlength="60" placeholder="Kia Rio"></label></div>
      <label class="fl">Оценка<select class="inp" data-lf="stars">${[5,4,3,2,1].map(n=>`<option value="${n}"${n===(+r.stars||5)?' selected':''}>${stars(n)}</option>`).join('')}</select></label>
-     <label class="fl">Текст отзыва<textarea class="inp" data-lf="text" rows="4" maxlength="800" style="resize:vertical">${esc(r.text)}</textarea></label>`,
+     <label class="fl">Текст отзыва<textarea class="inp" data-lf="text" rows="4" maxlength="800" data-sx="resize:vertical">${esc(r.text)}</textarea></label>`,
     check:r=>!r.text.trim()?'Вставьте текст отзыва':''},
   faq:{max:15,add:'+ Добавить вопрос',empty:'Вопросов пока нет. Добавьте то, что клиенты чаще всего спрашивают по телефону.',
     blank:()=>({q:'',a:''}),
     row:f=>`<div><b>${esc(f.q)}</b><small>${esc(f.a)}</small></div>`,
     form:f=>`<label class="fl">Вопрос<input class="inp" data-lf="q" value="${esc(f.q)}" maxlength="160" placeholder="Например: Можно со своими запчастями?"></label>
-     <label class="fl">Ответ<textarea class="inp" data-lf="a" rows="3" maxlength="800" style="resize:vertical">${esc(f.a)}</textarea></label>`,
+     <label class="fl">Ответ<textarea class="inp" data-lf="a" rows="3" maxlength="800" data-sx="resize:vertical">${esc(f.a)}</textarea></label>`,
     check:f=>!f.q.trim()||!f.a.trim()?'Заполните вопрос и ответ':''}};
 const lActs=ex=>`<div class="acts"><button class="p" data-lsave="1">Сохранить</button><button data-lcancel="1">Отмена</button>${ex?'<button data-ldel="1">Удалить</button>':''}</div>`;
 function listBox(k){const L=LS[k],arr=PG()[k]||[];const ed=os.le&&os.le.k===k?os.le.i:null;
@@ -620,31 +626,31 @@ function listBox(k){const L=LS[k],arr=PG()[k]||[];const ed=os.le&&os.le.k===k?os
     :`<div class="lrow">${L.row(it)}<span class="lbtns">${i?`<button class="sbtn" data-lmv="${k}:${i}:-1" aria-label="Выше">↑</button>`:''}${i<arr.length-1?`<button class="sbtn" data-lmv="${k}:${i}:1" aria-label="Ниже">↓</button>`:''}<button class="sbtn" data-led="${k}:${i}">Изменить</button></span></div>`).join('')}
   ${ed==='new'?`<div class="lform">${L.form(os.dr)}${lActs(false)}</div>`:''}
   ${!arr.length&&ed!=='new'?`<p class="empty">${L.empty}</p>`:''}</div>
-  ${arr.length<L.max&&ed===null?`<button class="ghost" data-lnew="${k}" style="justify-self:start">${L.add}</button>`:''}`}
+  ${arr.length<L.max&&ed===null?`<button class="ghost" data-lnew="${k}" data-sx="justify-self:start">${L.add}</button>`:''}`}
 function grabDraft(){if(!os.dr)return;$$('#oc [data-lf]').forEach(e=>{os.dr[e.dataset.lf]=e.dataset.lf==='stars'?+e.value||5:e.value})}
 function wHome(){const p=PG(),photos=D.photos||[];
   return `<div class="sect">Логотип</div>
-   <div class="logoprev">${D.logo?`<img src="${esc(D.logo)}" alt="Логотип">`:'<span class="note" style="font-size:14px">Без логотипа на сайте показывается первая буква названия.</span>'}
+   <div class="logoprev">${D.logo?`<img src="${esc(D.logo)}" alt="Логотип">`:'<span class="note" data-sx="font-size:14px">Без логотипа на сайте показывается первая буква названия.</span>'}
    <label class="upl">${D.logo?'Заменить':'Загрузить логотип'}<input type="file" accept="${UPL_ACCEPT}" data-up="logo"></label>${D.logo?'<button class="sbtn" data-logodel="1">Убрать</button>':''}</div>
    <div class="sect">Фото на первом экране</div>
-   <p class="note" style="font-size:14px">Листаются на первом экране сайта. Бокс, подъёмник, вы за работой — можно взять фото из своей карточки в 2ГИС. До 8 фото, первое показывается сразу.</p>
-   ${photos.length?`<div class="phs">${photos.map((p,i)=>`<div class="ph"><img src="${esc(p)}" alt=""><div><span>${i?`<button data-phmv="${i}" data-dir="-1" aria-label="Левее">←</button>`:''}${i<photos.length-1?`<button data-phmv="${i}" data-dir="1" aria-label="Правее">→</button>`:''}</span><button data-phdel="${i}" aria-label="Удалить фото">×</button></div></div>`).join('')}</div>`:'<p class="note" style="font-size:14px">Пока фото нет, на сайте нарисованная машина.</p>'}
+   <p class="note" data-sx="font-size:14px">Листаются на первом экране сайта. Бокс, подъёмник, вы за работой — можно взять фото из своей карточки в 2ГИС. До 8 фото, первое показывается сразу.</p>
+   ${photos.length?`<div class="phs">${photos.map((p,i)=>`<div class="ph"><img src="${esc(p)}" alt=""><div><span>${i?`<button data-phmv="${i}" data-dir="-1" aria-label="Левее">←</button>`:''}${i<photos.length-1?`<button data-phmv="${i}" data-dir="1" aria-label="Правее">→</button>`:''}</span><button data-phdel="${i}" aria-label="Удалить фото">×</button></div></div>`).join('')}</div>`:'<p class="note" data-sx="font-size:14px">Пока фото нет, на сайте нарисованная машина.</p>'}
    ${photos.length<8?`<label class="upl">+ Добавить фото<input type="file" accept="${UPL_ACCEPT}" multiple data-up="photo"></label>`:''}
    <div class="sect">Под названием</div>
    <label class="fl">Одна фраза о вашем сервисе<input class="inp" data-pg="tagline" value="${esc(p.tagline||'')}" maxlength="140" placeholder="Например: Ремонт без сюрпризов в чеке: сначала цена, потом работа"></label>
    <label class="fl">Сколько машин берёте в работу одновременно<select class="inp" data-pg="posts"><option value="0">Не показывать</option>${[1,2,3,4,5,6].map(n=>`<option value="${n}"${+p.posts===n?' selected':''}>${n}</option>`).join('')}</select></label>`}
-function wWorks(){return `<p class="note" style="font-size:14.5px">Покажите, что умеете. Подписывайте понятно человеку, который не разбирается в машинах: вид работ и что получилось.</p>${listBox('works')}`}
-function wReviews(){const p=PG();return `<p class="note" style="font-size:14.5px">Переносите только настоящие отзывы ваших клиентов — например, из 2ГИС или Яндекс Карт. Придуманные отзывы запрещены законом о рекламе.</p>
-  <label class="fl">Ваша оценка в 2ГИС или Яндекс Картах — необязательно<input class="inp" data-pg="rating" value="${esc(p.rating||'')}" maxlength="3" inputmode="decimal" placeholder="4,9" style="max-width:140px"></label>${listBox('reviews')}`}
+function wWorks(){return `<p class="note" data-sx="font-size:14.5px">Покажите, что умеете. Подписывайте понятно человеку, который не разбирается в машинах: вид работ и что получилось.</p>${listBox('works')}`}
+function wReviews(){const p=PG();return `<p class="note" data-sx="font-size:14.5px">Переносите только настоящие отзывы ваших клиентов — например, из 2ГИС или Яндекс Карт. Придуманные отзывы запрещены законом о рекламе.</p>
+  <label class="fl">Ваша оценка в 2ГИС или Яндекс Картах — необязательно<input class="inp" data-pg="rating" value="${esc(p.rating||'')}" maxlength="3" inputmode="decimal" placeholder="4,9" data-sx="max-width:140px"></label>${listBox('reviews')}`}
 function wFaq(){return listBox('faq')}
 function wMaster(){const m=PG().master;
-  if(!m&&!os.md)return `<div class="box"><b>Блок «О мастере» не показывается</b><p class="note" style="font-size:14.5px;margin:6px 0 14px">Расскажите о себе: сколько лет чините машины, чем занимаетесь, почему вам можно доверять. К человеку, которого видели, ехать спокойнее.</p><button class="main b" data-mon="1">Заполнить</button></div>`;
+  if(!m&&!os.md)return `<div class="box"><b>Блок «О мастере» не показывается</b><p class="note" data-sx="font-size:14.5px;margin:6px 0 14px">Расскажите о себе: сколько лет чините машины, чем занимаетесь, почему вам можно доверять. К человеку, которого видели, ехать спокойнее.</p><button class="main b" data-mon="1">Заполнить</button></div>`;
   if(!os.md)os.md=clone(m);const d=os.md,f=d.facts||[];
   return `<div class="box lform">
    ${imgField('photo','Ваше фото — необязательно',d.photo,'mimg')}
    <div class="g2"><label class="fl">Имя<input class="inp" data-mf="name" value="${esc(d.name||'')}" maxlength="60" placeholder="Алексей Кузнецов"></label>
    <label class="fl">Кто вы<input class="inp" data-mf="role" value="${esc(d.role||'')}" maxlength="80" placeholder="Мастер и владелец сервиса"></label></div>
-   <label class="fl">О себе<textarea class="inp" data-mf="text" rows="5" maxlength="800" style="resize:vertical" placeholder="Сколько лет чините машины, где учились, как работаете с клиентами">${esc(d.text||'')}</textarea></label>
+   <label class="fl">О себе<textarea class="inp" data-mf="text" rows="5" maxlength="800" data-sx="resize:vertical" placeholder="Сколько лет чините машины, где учились, как работаете с клиентами">${esc(d.text||'')}</textarea></label>
    <div class="fl">Цифры о вас — до трёх, необязательно<div class="facts">${[0,1,2].map(i=>{const x=f[i]||{};return `<input class="inp" data-mfn="${i}" value="${x.t?esc(String(x.n)+(x.suf||'')):''}" maxlength="8" placeholder="${['14','3200+','6'][i]}" inputmode="numeric"><input class="inp" data-mft="${i}" value="${esc(x.t||'')}" maxlength="40" placeholder="${['лет чиню машины','машин отремонтировал','месяцев гарантии'][i]}">`}).join('')}</div></div>
    <label class="fl">Чем занимаетесь — через запятую<input class="inp" data-mf="tags" value="${esc((d.tags||[]).join(', '))}" maxlength="300" placeholder="Ходовая, Автоэлектрика, ТО"></label>
    <div class="acts"><button class="p" data-msave="1">Сохранить</button>${m?'<button data-moff="1">Убрать блок с сайта</button>':'<button data-mcancel2="1">Отмена</button>'}</div></div>`}
@@ -656,9 +662,9 @@ function wContacts(){const u=clientUrl();return `<label class="fl">Назван�
    <label class="fl">Город<input class="inp" data-i="city" value="${esc(D.info.city)}" maxlength="40"></label>
    <label class="fl">Адрес (улица, дом, бокс)<input class="inp" data-i="addr" value="${esc(D.info.addr)}" maxlength="120"></label>
    <label class="fl">Ссылка на ваш сервис в 2ГИС (необязательно)<input class="inp" data-i="map" value="${esc(D.info.map||'')}" placeholder="https://2gis.ru/… — из кнопки «Поделиться» в 2ГИС" maxlength="300"></label>
-   <p class="note" style="font-size:14px">По адресу на сайте клиент одним нажатием откроет 2ГИС${okMap(D.info.map)?', сразу на карточке вашего сервиса':''}. <a href="${esc(mapUrl())}" target="_blank" rel="noopener" style="color:var(--acc-txt)">Проверить →</a></p>
+   <p class="note" data-sx="font-size:14px">По адресу на сайте клиент одним нажатием откроет 2ГИС${okMap(D.info.map)?', сразу на карточке вашего сервиса':''}. <a href="${esc(mapUrl())}" target="_blank" rel="noopener" data-sx="color:var(--acc-txt)">Проверить →</a></p>
    <label class="fl">Телефон для клиентов<input class="inp" data-i="phone" type="tel" value="${esc(D.info.phone)}" maxlength="30"></label>
-   <div class="box"><b>Ссылка на сайт для клиентов</b><p class="note" style="margin:4px 0 10px;font-size:14px">Поставьте её в профиль на Яндекс Картах и 2ГИС, в мессенджеры и на табличку у бокса.</p>
+   <div class="box"><b>Ссылка на сайт для клиентов</b><p class="note" data-sx="margin:4px 0 10px;font-size:14px">Поставьте её в профиль на Яндекс Картах и 2ГИС, в мессенджеры и на табличку у бокса.</p>
     <div class="linkrow"><code>${esc(u)}</code><button class="ghost" data-copy="1">Копировать</button></div></div>`}
 function pWeb(){const s=os.wsec;const anchor={home:'',works:'#works',master:'#master',reviews:'#reviews',faq:'#faq',contacts:'#contacts'}[s]||'';
   return `<div class="ptitle"><h2>Мой сайт</h2><a class="sbtn" href="./${anchor}" target="_blank" rel="noopener">Открыть сайт ↗</a></div>
@@ -681,20 +687,20 @@ async function pushOff(){try{const reg=await navigator.serviceWorker.ready;const
 function nbox(icon,title,status,on,body){return `<div class="box nbox"><div class="top"><span class="ni">${icon}</span><div><b>${title}</b><small>${status}</small></div>${on?'<span class="tag g st">Работает</span>':''}</div>${body}</div>`}
 function pushBox(){const n=N();const st=os.push;
   const body=st==='on'?`<div class="row"><button class="ghost" data-pushtest="1">Проверить</button><button class="sbtn" data-pushoff="1">Выключить на этом устройстве</button></div>`
-    :`<button class="main b" data-pushon="1">Включить на этом телефоне</button>${isIOS()&&!isStandalone()?'<p class="note" style="font-size:14px">На iPhone: сначала установите кабинет на экран «Домой» (ниже), откройте его с иконки и нажмите эту кнопку там.</p>':''}`;
+    :`<button class="main b" data-pushon="1">Включить на этом телефоне</button>${isIOS()&&!isStandalone()?'<p class="note" data-sx="font-size:14px">На iPhone: сначала установите кабинет на экран «Домой» (ниже), откройте его с иконки и нажмите эту кнопку там.</p>':''}`;
   return nbox(IC.bell,'Уведомления приложения',(st==='on'?'Включены на этом устройстве':'Пришлёт уведомление, как сообщение')+(SERVER&&n.push?' · устройств: '+n.push:''),st==='on',body)}
 function botBox(k){const n=N()[k]||{};const name=k==='tg'?'Telegram':'MAX';
   let body;
   if(!n.on)body=`<ol>${k==='tg'?'<li>Откройте в Telegram <b>@BotFather</b> и отправьте <b>/newbot</b>.</li><li>Придумайте имя и адрес бота (адрес должен заканчиваться на «bot»).</li><li>BotFather пришлёт токен — длинную строку с двоеточием. Скопируйте и вставьте сюда.</li>'
     :'<li>Зайдите на <b>business.max.ru</b> → «Чат-боты» → создайте бота (нужна проверка ИП или организации).</li><li>В разделе «Интеграция» получите токен.</li><li>Скопируйте токен и вставьте сюда.</li>'}</ol>
     <div class="row"><input class="inp" id="tok_${k}" placeholder="Токен бота" autocomplete="off" spellcheck="false"><button class="ghost" data-bot="${k}">Подключить</button></div>`;
-  else if(!n.owner)body=`<p class="note" style="font-size:14.5px">Бот @${esc(n.user)} подключён. Остался один шаг: откройте его и нажмите «Старт» — так бот узнает, куда присылать заявки.</p>
-    <div class="row">${n.link?`<a class="main b" href="${esc(n.link)}" target="_blank" rel="noopener" style="flex:1 1 220px">Получать заявки в ${name}</a>`:''}<button class="ghost" data-refresh="1">Я нажал «Старт»</button></div><button class="sbtn" data-botoff="${k}" style="justify-self:start">Отключить бота</button>`;
-  else body=`<p class="note" style="font-size:14.5px">Заявки приходят вам в ${name} с кнопками «Подтвердить», «Другое время», «Отклонить». Клиенты могут выбрать ${name}, чтобы получать ответы.</p>
+  else if(!n.owner)body=`<p class="note" data-sx="font-size:14.5px">Бот @${esc(n.user)} подключён. Остался один шаг: откройте его и нажмите «Старт» — так бот узнает, куда присылать заявки.</p>
+    <div class="row">${n.link?`<a class="main b" href="${esc(n.link)}" target="_blank" rel="noopener" data-sx="flex:1 1 220px">Получать заявки в ${name}</a>`:''}<button class="ghost" data-refresh="1">Я нажал «Старт»</button></div><button class="sbtn" data-botoff="${k}" data-sx="justify-self:start">Отключить бота</button>`;
+  else body=`<p class="note" data-sx="font-size:14.5px">Заявки приходят вам в ${name} с кнопками «Подтвердить», «Другое время», «Отклонить». Клиенты могут выбрать ${name}, чтобы получать ответы.</p>
     <div class="row"><button class="ghost" data-bottest="${k}">Проверить</button><button class="sbtn" data-botunlink="${k}">Не присылать мне заявки</button><button class="sbtn" data-botoff="${k}">Отключить бота</button></div>`;
   return nbox(CHI[k],name,n.on?'Бот @'+esc(n.user||'')+(n.owner?' · заявки приходят вам':' · нужно нажать «Старт»'):k==='tg'?'Бесплатно. Заявки с кнопками, ответы клиентам':'Бесплатно. Нужна проверка ИП в MAX',n.on&&n.owner,body)}
 function smsBox(){const s=N().sms||{};
-  const body=`<p class="note" style="font-size:14px">Зарегистрируйтесь на <b>sms.ru</b> или <b>smsc.ru</b> и пополните баланс (одно SMS ≈ 3–6 ₽). Ключ: SMS.ru → «Программистам» → api_id; SMSC → «Настройки» → пароль API.</p>
+  const body=`<p class="note" data-sx="font-size:14px">Зарегистрируйтесь на <b>sms.ru</b> или <b>smsc.ru</b> и пополните баланс (одно SMS ≈ 3–6 ₽). Ключ: SMS.ru → «Программистам» → api_id; SMSC → «Настройки» → пароль API.</p>
    <div class="g2"><label class="fl">Сервис<select class="inp" id="smsProv"><option value="smsru"${s.provider!=='smsc'?' selected':''}>SMS.ru</option><option value="smsc"${s.provider==='smsc'?' selected':''}>SMSC.ru</option></select></label>
    <label class="fl">Логин (только для SMSC)<input class="inp" id="smsLogin" value="${esc(s.login||'')}" autocomplete="off"></label></div>
    <label class="fl">Ключ API<input class="inp" id="smsKey" type="password" autocomplete="off" placeholder="${s.on?'сохранён — оставьте пустым, чтобы не менять':'вставьте ключ'}"></label>
@@ -706,14 +712,14 @@ function smsBox(){const s=N().sms||{};
 function mailBox(){const e=N().email||{};
   return nbox(IC.mail,'Почта',e.to?'Заявки приходят на '+esc(e.to):'Копия каждой заявки на почту',!!e.to,
    `<div class="row"><input class="inp" id="mailTo" type="email" value="${esc(e.to||'')}" placeholder="mail@example.ru" autocomplete="email"><button class="ghost" data-mailsave="1">Сохранить</button>${e.to?'<button class="sbtn" data-mailtest="1">Проверить</button>':''}</div>
-   <p class="note" style="font-size:13.5px">Письма с сайта иногда попадают в «Спам» — проверьте эту папку и отметьте «Не спам».</p>`)}
+   <p class="note" data-sx="font-size:13.5px">Письма с сайта иногда попадают в «Спам» — проверьте эту папку и отметьте «Не спам».</p>`)}
 function pSet(){const n=N();if(os.push===null)checkPush();
   return `<div class="ptitle"><h2>Настройки</h2></div><div class="form">
   <div class="sect">Уведомления о новых заявках</div>
-  <p class="note" style="font-size:14.5px;margin-top:-4px">Включите хотя бы один способ. Можно несколько сразу.</p>
+  <p class="note" data-sx="font-size:14.5px;margin-top:-4px">Включите хотя бы один способ. Можно несколько сразу.</p>
   ${pushBox()}${botBox('tg')}${botBox('max')}${smsBox()}${mailBox()}
   <div class="sect">Ответы клиентам</div>
-  <div class="box nbox"><p class="note" style="font-size:14.5px">Клиент сам выбирает, куда прислать ответ. Когда вы нажимаете «Подтвердить», сайт отправит ему сообщение в Telegram или MAX, а если не получилось — SMS. Если бот MAX не подключён или клиент выбрал звонок, в заявке будет кнопка «Написать в MAX» с готовым текстом и «Позвонить».</p>
+  <div class="box nbox"><p class="note" data-sx="font-size:14.5px">Клиент сам выбирает, куда прислать ответ. Когда вы нажимаете «Подтвердить», сайт отправит ему сообщение в Telegram или MAX, а если не получилось — SMS. Если бот MAX не подключён или клиент выбрал звонок, в заявке будет кнопка «Написать в MAX» с готовым текстом и «Позвонить».</p>
    <label class="tgl"><span>MAX без бота<small>Если бот MAX не подключён, всё равно предлагать клиентам MAX. Пишете вы сами — по кнопке с готовым текстом</small></span><input class="sw" type="checkbox" data-flag="maxm"${n.maxm?' checked':''}></label>
    <label class="tgl"><span>Напоминание накануне<small>Днём перед визитом клиенту придёт напоминание (Telegram, MAX или SMS)</small></span><input class="sw" type="checkbox" data-flag="remind"${n.remind?' checked':''}></label></div>
   <div class="sect">Приложение на телефоне</div>${installBox()}
@@ -721,8 +727,8 @@ function pSet(){const n=N();if(os.push===null)checkPush();
   <div class="sect">Персональные данные клиентов</div>${legalBox()}
   ${SERVER?`<div class="sect">Защита и обслуживание</div>${secBox()}${siteBox()}${cronBox()}<div class="sect">Резервные копии</div>${backupBox()}`:''}
   <div class="sect">Безопасность</div>
-  ${SERVER?`<div class="box nbox"><b>Сменить пароль</b><div class="g2"><input class="inp" id="pOld" type="password" placeholder="Текущий пароль" autocomplete="current-password"><input class="inp" id="pNew" type="password" placeholder="Новый: от 8 символов, буквы и цифры" autocomplete="new-password"></div><button class="ghost" data-pass="1" style="justify-self:start">Сменить пароль</button></div>`:''}
-  <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="ghost" data-out="1">Выйти</button>${SERVER?'<button class="ghost" data-outall="1">Выйти на всех устройствах</button>':''}${DEMO&&D.samples?'<button class="ghost" data-nosamples="1">Убрать примеры</button>':''}${DEMO?'<button class="ghost" data-wipe="1">Сбросить демо</button>':''}</div>
+  ${SERVER?`<div class="box nbox"><b>Сменить пароль</b><div class="g2"><input class="inp" id="pOld" type="password" placeholder="Текущий пароль" autocomplete="current-password"><input class="inp" id="pNew" type="password" placeholder="Новый: от 8 символов, буквы и цифры" autocomplete="new-password"></div><button class="ghost" data-pass="1" data-sx="justify-self:start">Сменить пароль</button></div>`:''}
+  <div data-sx="display:flex;flex-wrap:wrap;gap:8px"><button class="ghost" data-out="1">Выйти</button>${SERVER?'<button class="ghost" data-outall="1">Выйти на всех устройствах</button>':''}${DEMO&&D.samples?'<button class="ghost" data-nosamples="1">Убрать примеры</button>':''}${DEMO?'<button class="ghost" data-wipe="1">Сбросить демо</button>':''}</div>
   </div>`}
 
 // ----- настройки: защита, копии, персональные данные -----
@@ -733,27 +739,27 @@ function secBox(){const s=D.security||{};const it=s.items||[];const bad=it.filte
    <ul class="chk">${it.map(i=>`<li class="k-${i.l}"><i aria-hidden="true">${i.l==='ok'?'✓':i.l==='warn'?'!':'✕'}</i><span>${esc(i.t)}</span></li>`).join('')}</ul>
    <div class="row"><button class="ghost" data-selfcheck="1">Проверить сейчас</button></div></div>`}
 function siteBox(){const diff=D.here&&D.site!==D.here;
-  return `<div class="box nbox"><b>Адрес сайта</b><p class="note" style="font-size:14.5px">${esc(D.site||'')}<br>По этому адресу сайт отправляет ссылки клиентам, ботам и в напоминаниях.</p>
+  return `<div class="box nbox"><b>Адрес сайта</b><p class="note" data-sx="font-size:14.5px">${esc(D.site||'')}<br>По этому адресу сайт отправляет ссылки клиентам, ботам и в напоминаниях.</p>
    ${diff?`<p class="note warnline">Сейчас кабинет открыт по адресу <b>${esc(D.here)}</b>. Если это новый адрес сайта (например, подключили свой домен) — сохраните его.</p><div class="row"><button class="ghost" data-siteurl="1">Сохранить ${esc(D.here)}</button></div>`:''}</div>`}
 function cronBox(){const cmd='curl -s "'+(D.cron||'')+'" > /dev/null';
-  return `<div class="box nbox"><b>Задание по расписанию (cron)</b><p class="note" style="font-size:14.5px">Нужно, чтобы напоминания, резервные копии и удаление старых данных шли вовремя, даже когда на сайт никто не заходит. В панели хостинга откройте «Cron» и добавьте задание «каждые 10 минут» с этой командой:</p>
+  return `<div class="box nbox"><b>Задание по расписанию (cron)</b><p class="note" data-sx="font-size:14.5px">Нужно, чтобы напоминания, резервные копии и удаление старых данных шли вовремя, даже когда на сайт никто не заходит. В панели хостинга откройте «Cron» и добавьте задание «каждые 10 минут» с этой командой:</p>
    <input class="inp mono" readonly value="${esc(cmd)}" aria-label="Команда для cron"><div class="row"><button class="ghost" data-copytxt="${esc(cmd)}">Скопировать команду</button></div>
-   <p class="note" style="font-size:13.5px">Ссылка секретная — не публикуйте её.</p></div>`}
+   <p class="note" data-sx="font-size:13.5px">Ссылка секретная — не публикуйте её.</p></div>`}
 function backupBox(){
-  return `<div class="box nbox"><b>Резервные копии</b><p class="note" style="font-size:14.5px">Сайт каждый день сам сохраняет копию всех записей, цен, настроек и фото и хранит последние 7. ${D.backup_last?'Последняя копия: '+dts(D.backup_last)+'.':'Копий ещё не было.'}<br>Раз в месяц скачайте копию себе на компьютер или в облако — на случай, если что-то случится с хостингом.</p>
+  return `<div class="box nbox"><b>Резервные копии</b><p class="note" data-sx="font-size:14.5px">Сайт каждый день сам сохраняет копию всех записей, цен, настроек и фото и хранит последние 7. ${D.backup_last?'Последняя копия: '+dts(D.backup_last)+'.':'Копий ещё не было.'}<br>Раз в месяц скачайте копию себе на компьютер или в облако — на случай, если что-то случится с хостингом.</p>
    <div class="row"><button class="ghost" data-bkdl="1">Скачать полную копию</button><label class="ghost upl2">Восстановить из копии<input type="file" accept=".zip,application/zip" data-restore="1" hidden></label></div>
-   <p class="note" style="font-size:13.5px">При восстановлении текущие данные заменятся данными из копии. Перед этим сайт сам сохранит копию текущего состояния.</p></div>`}
+   <p class="note" data-sx="font-size:13.5px">При восстановлении текущие данные заменятся данными из копии. Перед этим сайт сам сохранит копию текущего состояния.</p></div>`}
 function legalBox(){const l=Object.assign({op:'',inn:'',ogrn:'',addr:'',email:'',keep:12,date:''},D.legal_cfg||{});
   const P=SERVER?'legal.php?d=privacy':'privacy.html',C=SERVER?'legal.php?d=consent':'consent.html';
-  return `<div class="box nbox"><b>Политика конфиденциальности</b><p class="note" style="font-size:14.5px">По закону 152-ФЗ на сайте должна быть политика обработки персональных данных, а клиент должен дать согласие. Тексты уже готовы — впишите ваши данные, они подставятся сами.</p>
+  return `<div class="box nbox"><b>Политика конфиденциальности</b><p class="note" data-sx="font-size:14.5px">По закону 152-ФЗ на сайте должна быть политика обработки персональных данных, а клиент должен дать согласие. Тексты уже готовы — впишите ваши данные, они подставятся сами.</p>
    <label class="fl">ФИО или название (оператор данных)<input class="inp" id="lgOp" maxlength="160" value="${esc(l.op)}" placeholder="ИП Иванов Иван Иванович"></label>
    <div class="g2"><label class="fl">ИНН<input class="inp" id="lgInn" inputmode="numeric" maxlength="12" value="${esc(l.inn)}" placeholder="12 цифр"></label><label class="fl">ОГРНИП / ОГРН<input class="inp" id="lgOgrn" inputmode="numeric" maxlength="15" value="${esc(l.ogrn)}" placeholder="15 цифр"></label></div>
    <label class="fl">Адрес регистрации<input class="inp" id="lgAddr" maxlength="200" value="${esc(l.addr)}" placeholder="г. Город, ул. Улица, д. 1"></label>
    <label class="fl">Почта для обращений клиентов<input class="inp" id="lgEmail" type="email" maxlength="120" value="${esc(l.email)}" placeholder="mail@example.ru"></label>
    <label class="fl">Сколько хранить данные клиентов после визита<select class="inp" id="lgKeep">${[6,12,24,36].map(m=>`<option value="${m}"${+l.keep===m?' selected':''}>${m} мес.</option>`).join('')}</select></label>
-   <p class="note" style="font-size:13.5px">После этого срока имя, телефон и описание в старых записях стираются автоматически. ${l.date?'Редакция политики от '+esc(l.date.split('-').reverse().join('.'))+'.':''}</p>
+   <p class="note" data-sx="font-size:13.5px">После этого срока имя, телефон и описание в старых записях стираются автоматически. ${l.date?'Редакция политики от '+esc(l.date.split('-').reverse().join('.'))+'.':''}</p>
    <div class="row"><button class="main" data-legal="1">Сохранить</button><a class="ghost" href="${P}" target="_blank" rel="noopener">Открыть политику</a><a class="ghost" href="${C}" target="_blank" rel="noopener">Открыть согласие</a></div></div>
-  <div class="box nbox"><b>Удалить данные клиента</b><p class="note" style="font-size:14.5px">Если клиент просит удалить его данные — введите его телефон. Будущие записи отменятся, а имя и телефон сотрутся из всех записей.</p>
+  <div class="box nbox"><b>Удалить данные клиента</b><p class="note" data-sx="font-size:14.5px">Если клиент просит удалить его данные — введите его телефон. Будущие записи отменятся, а имя и телефон сотрутся из всех записей.</p>
    <div class="g2"><input class="inp" id="fgPhone" type="tel" inputmode="tel" placeholder="+7 900 123-45-67"><button class="ghost" data-forget="1">Удалить данные</button></div></div>`}
 async function backupDl(){if(busy)return;if(DEMO){toast('В демо данные хранятся в браузере — копию делает только настоящий сайт');return}
   busy=true;toast('Готовим копию…');

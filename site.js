@@ -33,7 +33,7 @@ let flt='pop';
 function paintServices(anim){const all=AS.live();const pops=all.filter(s=>s.pop);if(!pops.length)flt='all';
   const items=flt==='pop'?pops:all;
   $('#svcList').innerHTML=(pops.length&&pops.length<all.length?`<div class="cats" role="group" aria-label="Показать"><button type="button" data-f="pop" aria-pressed="${flt==='pop'}">Популярные</button><button type="button" data-f="all" aria-pressed="${flt==='all'}">Все работы · ${all.length}</button></div>`:'')+
-  `<div class="sgrid">${items.map((s,i)=>`<a class="srow${anim?' pop-in':''}" style="${anim?'animation-delay:'+Math.min(i,10)*35+'ms':''}" href="#zapis" data-svc="${esc(s.id)}"><span class="t"><b>${esc(s.n)}</b><small>≈ ${AS.dur(s.h)}</small></span><span class="p">от ${AS.rub(AS.r100(s.l))}</span>${ARR}</a>`).join('')}
+  `<div class="sgrid">${items.map((s,i)=>`<a class="srow${anim?' pop-in':''}" data-sx="${anim?'animation-delay:'+Math.min(i,10)*35+'ms':''}" href="#zapis" data-svc="${esc(s.id)}"><span class="t"><b>${esc(s.n)}</b><small>≈ ${AS.dur(s.h)}</small></span><span class="p">от ${AS.rub(AS.r100(s.l))}</span>${ARR}</a>`).join('')}
   <a class="srow diag${anim?' pop-in':''}" href="#zapis" data-diag="1"><span class="t"><b>Не знаю, что сломалось</b><small>Диагностика, ≈ 30–60 мин</small></span><span class="p">от ${AS.rub(AS.r100(AS.D.diag||800))}</span>${ARR}</a></div>`}
 $('#svcList').addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f){flt=f.dataset.f;paintServices(!reduce);return}
   const r=e.target.closest('[data-svc],[data-diag]');if(!r)return;e.preventDefault();const st=AS.st;
@@ -128,7 +128,7 @@ if(AS.DEMO){const q=new URLSearchParams(location.search).get('accent');
   if(q){const hex=Object.values(ACCENTS).find(c=>c===q||c.slice(1)===q.replace('#',''));if(hex){const D=AS.load();D.theme=Object.assign({},D.theme,{accent:hex});AS.save();AS.render()}}
   const sw=$('#swatches');
   function paintSw(){const cur=(AS.D.theme||{}).accent||ACCENTS['Синий'];
-    sw.innerHTML='<span>Цвет:</span>'+Object.entries(ACCENTS).map(([n,c])=>`<button type="button" data-a="${c}" style="--c:${c}" aria-label="${n}" aria-pressed="${c===cur}"></button>`).join('')}
+    sw.innerHTML='<span>Цвет:</span>'+Object.entries(ACCENTS).map(([n,c])=>`<button type="button" data-a="${c}" data-sx="--c:${c}" aria-label="${n}" aria-pressed="${c===cur}"></button>`).join('')}
   paintSw();
   sw.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const D=AS.load();D.theme=Object.assign({},D.theme,{accent:b.dataset.a});AS.save();AS.render();paintSw()})}
 
